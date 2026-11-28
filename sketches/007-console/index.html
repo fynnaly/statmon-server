@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Portal App · Konsol server</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('portal-theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" id="skip" href="#main">Lewati ke konten</a>
+<noscript><p style="padding:16px">Mockup ini membutuhkan JavaScript untuk navigasi dan interaksi.</p></noscript>
+
+<section class="screen" id="s-login" data-screen="login">
+  <div class="login-tools">
+    <button class="btn iconbtn" type="button" data-theme-toggle aria-label="Ganti tema"><span class="ms" aria-hidden="true">light_mode</span></button>
+  </div>
+  <div class="login-wrap">
+    <div class="login-brand">
+      <span class="wordmark">portal</span>
+      <h1>Konsol server pixel-7</h1>
+      <p class="lead">Lihat status proses, baca log, buka konsol, dan deploy ulang dari satu tempat.</p>
+      <dl class="host-readout">
+        <dt>Host</dt><dd>pixel-7 · Debian · root</dd>
+        <dt>Panel</dt><dd>127.0.0.1:8080</dd>
+        <dt>Akses luar</dt><dd>tailscale serve, port 8444</dd>
+        <dt>Sesi</dt><dd>30 hari, atau sampai keluar</dd>
+      </dl>
+    </div>
+
+    <div class="login-card">
+      <div class="login-head">
+        <h2>Masuk ke panel</h2>
+        <span class="tag demo">data contoh</span>
+      </div>
+      <p class="sub">Akun dibuat admin lewat menu Pengguna.</p>
+
+      <div class="banner" id="loginErr" role="alert" hidden>
+        <span class="ms" aria-hidden="true">error</span>
+        <span><b id="errTitle">Password salah</b><span id="errMsg">Sisa 3 percobaan sebelum jeda 60 detik.</span></span>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="lu">Username <span class="req" aria-hidden="true">*</span></label>
+          <input id="lu" name="username" value="ghif" autocomplete="username" spellcheck="false" required aria-required="true">
+        </div>
+        <div class="field">
+          <label for="lp">Password <span class="req" aria-hidden="true">*</span></label>
+          <input id="lp" name="password" type="password" autocomplete="current-password" placeholder="masukkan password" required aria-required="true">
+        </div>
+        <button class="btn primary wide" type="submit" id="loginBtn"><span class="ms" aria-hidden="true">login</span>Masuk</button>
+      </form>
+      <p class="fine">Demo: <code>ghif</code> / <code>portal</code>. Tidak ada pendaftaran mandiri.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="s-shell" data-screen="shell">
+  <header class="topbar">
+    <button class="btn menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="rail"><span class="ms" aria-hidden="true">menu</span>Menu</button>
+    <a class="wordmark" href="#overview">portal</a>
+    <div class="crumbs" aria-label="Lokasi">
+      <span class="sep hide-s" aria-hidden="true">/</span>
+      <span class="hide-s">pixel-7</span>
+      <span class="sep hide-s" aria-hidden="true">/</span>
+      <b id="crumbNow">Overview</b>
+    </div>
+    <div class="grow"></div>
+    <a class="nodechip" href="#deploy" aria-label="Tailscale tersambung, buka halaman Deploy"><span class="dot" aria-hidden="true"></span><span class="nodetext">Tailscale tersambung</span></a>
+    <button class="btn iconbtn" type="button" data-theme-toggle aria-label="Ganti tema"><span class="ms" aria-hidden="true">light_mode</span></button>
+    <div class="who">
+      <span class="avatar" aria-hidden="true">GH</span>
+      <span class="who-name">Ghif <span class="role">admin</span></span>
+      <button class="btn quiet" id="logout" type="button" aria-label="Keluar"><span class="ms" aria-hidden="true">logout</span>Keluar</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="rail" id="rail" aria-label="Navigasi utama">
+      <div class="rail-head">
+        <span class="rail-group">Panel</span>
+        <button class="btn iconbtn quiet" id="railClose" type="button" aria-label="Tutup menu"><span class="ms" aria-hidden="true">close</span></button>
+      </div>
+      <div class="rail-group">Panel</div>
+      <a class="navitem" href="#overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span><span>Overview</span></a>
+      <a class="navitem" href="#new-app" data-nav="new-app"><span class="ms" aria-hidden="true">add_box</span><span>Buat app</span></a>
+      <a class="navitem" href="#users" data-nav="users"><span class="ms" aria-hidden="true">group</span><span>Pengguna</span></a>
+      <a class="navitem" href="#new" data-nav="new"><span class="ms" aria-hidden="true">person_add</span><span>Buat pengguna</span></a>
+
+      <div class="rail-group">Operasi</div>
+      <a class="navitem" href="#logs" data-nav="logs"><span class="ms" aria-hidden="true">receipt_long</span><span>Logs</span><span class="navcount" id="navLogCount" aria-label="error">0</span></a>
+      <a class="navitem" href="#alerts" data-nav="alerts"><span class="ms" aria-hidden="true">notifications</span><span>Alerts</span><span class="navcount crit" id="navAlertCount" aria-label="belum dibaca">0</span></a>
+      <a class="navitem" href="#deploy" data-nav="deploy"><span class="ms" aria-hidden="true">cloud_upload</span><span>Deploy</span></a>
+      <a class="navitem" href="#stats" data-nav="stats"><span class="ms" aria-hidden="true">monitoring</span><span>Statistik</span></a>
+      <a class="navitem" href="#app-stats" data-nav="app-stats"><span class="ms" aria-hidden="true">query_stats</span><span>Statistik app</span></a>
+
+      <div class="rail-group">Proses</div>
+      <div id="appList"></div>
+
+      <div class="rail-group">Mockup</div>
+      <a class="navitem" href="#states" data-nav="states"><span class="ms" aria-hidden="true">error</span><span>State dan edge case</span></a>
+    </nav>
+    <div class="rail-scrim" id="railScrim"></div>
+
+    <main id="main" tabindex="-1">
+      <div class="view" id="v-overview">
+        <div class="page">
+          <div class="pagehead">
+            <div>
+              <h1>Overview</h1>
+              <p id="appSummary"></p>
+            </div>
+            <div class="actions">
+              <a class="btn" href="#new-app"><span class="ms" aria-hidden="true">add_box</span>Buat app</a>
+              <button class="btn" type="button" data-open="absen-app"><span class="ms" aria-hidden="true">terminal</span>Buka konsol absen-app</button>
+            </div>
+          </div>
+
+          <div id="attention"></div>
+
+          <div class="sec-head" style="margin-top:0">
+            <h2>Host</h2>
+            <span class="count">rata-rata 5 menit terakhir</span>
+            <span class="tag demo">data contoh</span>
+          </div>
+          <div class="readout">
+            <div class="cell"><div class="k">CPU</div><div class="v">34<span class="u">%</span></div><div class="f">4 inti</div></div>
+            <div class="cell"><div class="k">RAM</div><div class="v">1,6<span class="u">dari 4 GB</span></div><div class="f">5 proses aktif</div></div>
+            <div class="cell"><div class="k">Disk</div><div class="v">24,9<span class="u">dari 32 GB</span></div><div class="f crit">sisa 7,1 GB</div></div>
+            <div class="cell"><div class="k">Panel hidup</div><div class="v">6<span class="u">hari</span></div><div class="f">restart terakhir 16 Nov</div></div>
+          </div>
+
+          <div class="netbar">
+            <span class="dot" aria-hidden="true"></span>
+            <b>Tailscale tersambung</b>
+            <span class="neturl">server.pardus-tint.ts.net:8444</span>
+            <a class="netlink" href="#deploy">Lihat jaringan</a>
+          </div>
+
+          <div class="sec-head">
+            <h2>Proses</h2>
+            <span class="count" id="appCount"></span>
+            <div class="seg more" role="group" aria-label="Tampilan daftar proses" style="margin-left:auto">
+              <button type="button" id="viewTable" aria-pressed="true"><span class="ms" aria-hidden="true">view_list</span>Tabel</button>
+              <button type="button" id="viewCards" aria-pressed="false"><span class="ms" aria-hidden="true">grid_view</span>Kartu</button>
+            </div>
+          </div>
+          <div id="apps"></div>
+
+          <div class="cols">
+            <section class="panel" aria-labelledby="hostChartTitle">
+              <h2 id="hostChartTitle">Beban CPU dan RAM host, 24 jam terakhir</h2>
+              <div class="legend" id="hostLegend"></div>
+              <div class="chartwrap" id="hostChart"></div>
+              <div class="axis" id="hostAxis" aria-hidden="true"></div>
+            </section>
+            <section class="panel" aria-labelledby="alertTitle">
+              <h2 id="alertTitle">Alert aktif <span class="count" id="alertSummary"></span></h2>
+              <div id="overviewAlerts"></div>
+            </section>
+          </div>
+
+          <section class="panel" style="margin-top:16px" aria-labelledby="logTitle">
+            <h2 id="logTitle">Log terbaru</h2>
+            <div class="logmini" id="overviewLogs"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="view" id="v-users" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Pengguna</h1><p id="userSummary"></p></div>
+            <div class="actions"><a class="btn primary" href="#new"><span class="ms" aria-hidden="true">person_add</span>Tambah pengguna</a></div>
+          </div>
+          <div class="notice ok" id="userDone" role="status" hidden>
+            <span><b>Akun <span id="udName"></span> dibuat.</b> Password awal <code id="udPass"></code>. Tampil sekali, salin sekarang.</span>
+            <button class="btn quiet" type="button" id="udClose">Tutup</button>
+          </div>
+          <div class="toolbar">
+            <button class="chip" type="button" data-role="all" aria-pressed="true">Semua</button>
+            <button class="chip" type="button" data-role="admin" aria-pressed="false">Admin</button>
+            <button class="chip" type="button" data-role="operator" aria-pressed="false">Operator</button>
+            <button class="chip" type="button" data-role="viewer" aria-pressed="false">Viewer</button>
+            <label class="search" for="uq"><span class="ms" aria-hidden="true">search</span><input id="uq" placeholder="Cari nama atau email" aria-label="Cari pengguna" autocomplete="off"></label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Terakhir aktif</th><th class="ta-r">Aksi</th></tr></thead>
+              <tbody id="urows"></tbody>
+            </table>
+            <div class="empty-cell" id="userEmpty" hidden>Tidak ada pengguna yang cocok dengan filter ini. Ubah role atau hapus kata pencarian.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="v-new" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Buat pengguna</h1><p>Akun langsung aktif. Password sementara berlaku sampai login pertama jika sakelar ganti password menyala.</p></div>
+            <div class="actions"><a class="btn" href="#users">Batal</a></div>
+          </div>
+          <div class="formgrid">
+            <form class="formcol" id="userForm" novalidate>
+              <div class="formalert" id="userFormErr" role="alert" hidden></div>
+              <div class="fcard">
+                <h2>Identitas</h2>
+                <div class="frow">
+                  <div class="field">
+                    <label for="nName">Nama lengkap <span class="req" aria-hidden="true">*</span></label>
+                    <input id="nName" placeholder="Nama lengkap" autocomplete="off" required aria-required="true">
+                    <div class="ferr" id="eUserName" hidden></div>
+                  </div>
+                  <div class="field">
+                    <label for="nUser">Username <span class="req" aria-hidden="true">*</span></label>
+                    <input id="nUser" placeholder="username" autocomplete="off" spellcheck="false" required aria-required="true">
+                    <div class="help">Dipakai untuk login, tidak bisa diubah setelah dibuat.</div>
+                    <div class="ferr" id="eUserUser" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="nEmail">Email untuk reset password</label>
+                  <input id="nEmail" type="email" placeholder="email@example.com" autocomplete="off" spellcheck="false">
+                  <div class="ferr" id="eUserEmail" hidden></div>
+                </div>
+              </div>
+
+              <div class="fcard">
+                <h2>Role</h2>
+                <label class="roleopt on" data-role="operator"><input type="radio" name="role" value="operator" checked><span><span class="rt">Operator</span><span class="rd">Membuka konsol, menyalakan dan menghentikan app, deploy. Tidak mengelola pengguna.</span></span></label>
+                <label class="roleopt" data-role="admin"><input type="radio" name="role" value="admin"><span><span class="rt">Admin</span><span class="rd">Akses penuh termasuk pengguna, manifest, dan pengaturan sistem.</span></span></label>
+                <label class="roleopt" data-role="viewer"><input type="radio" name="role" value="viewer"><span><span class="rt">Viewer</span><span class="rd">Hanya melihat overview, statistik, dan log. Tanpa konsol dan aksi.</span></span></label>
+              </div>
+
+              <div class="fcard">
+                <h2>Kredensial</h2>
+                <div class="field">
+                  <label for="nPass">Password awal <span class="req" aria-hidden="true">*</span></label>
+                  <div class="frow" style="grid-template-columns:1fr auto">
+                    <input id="nPass" type="text" class="mono" placeholder="minimal 8 karakter" autocomplete="new-password" spellcheck="false" required aria-required="true">
+                    <button class="btn" type="button" id="genPass"><span class="ms" aria-hidden="true">autorenew</span>Buat otomatis</button>
+                  </div>
+                  <div class="help">Tampil sekali setelah akun dibuat.</div>
+                  <div class="ferr" id="eUserPass" hidden></div>
+                </div>
+                <div class="switch" id="forceChg" role="switch" aria-checked="true" tabindex="0">
+                  <span class="track" aria-hidden="true"><i></i></span>
+                  <span><span class="tt">Wajib ganti password saat login pertama</span><span class="td">Password sementara tidak berlaku setelah diganti.</span></span>
+                </div>
+              </div>
+
+              <div class="formfoot actions">
+                <button class="btn primary" type="submit"><span class="ms" aria-hidden="true">save</span>Simpan pengguna</button>
+                <a class="btn" href="#users">Batal</a>
+              </div>
+            </form>
+
+            <aside class="side">
+              <div class="fcard">
+                <h2>Izin efektif: <span id="roleLabel">operator</span></h2>
+                <div class="plist" id="permList"></div>
+                <div class="note">Izin ditegakkan di server. Akun ini tercatat di audit sebagai <b id="auditName">belum diisi</b>.</div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="v-new-app" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Buat app</h1><p>Satu folder, satu manifest. Setelah dibuat, panel hanya membaca dan mengirim sinyal.</p></div>
+            <div class="actions"><a class="btn" href="#overview" id="appCancelTop">Batal</a></div>
+          </div>
+
+          <div id="appFormWrap">
+            <div class="formalert" id="appFormErr" role="alert" hidden></div>
+            <div class="formgrid">
+              <form class="formcol" id="appForm" novalidate>
+                <div class="fcard">
+                  <h2>Identitas</h2>
+                  <div class="frow">
+                    <div class="field">
+                      <label for="aSlug">Slug <span class="req" aria-hidden="true">*</span></label>
+                      <input id="aSlug" placeholder="stok-app" autocomplete="off" spellcheck="false" required aria-required="true">
+                      <div class="help">Huruf kecil, angka, tanda hubung. Menjadi nama folder dan sesi tmux.</div>
+                      <div class="ferr" id="eSlug" hidden></div>
+                    </div>
+                    <div class="field">
+                      <label for="aName">Nama app <span class="req" aria-hidden="true">*</span></label>
+                      <input id="aName" placeholder="Stok App" autocomplete="off" required aria-required="true">
+                      <div class="ferr" id="eName" hidden></div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="aDesc">Deskripsi</label>
+                    <input id="aDesc" placeholder="Aplikasi stok gudang" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <span class="flabel" id="iconLabel">Ikon app</span>
+                    <div class="icongrid" role="radiogroup" aria-labelledby="iconLabel" id="iconGrid"></div>
+                    <div class="help">Kosong berarti titik status. Warna ikon mengikuti kondisi app.</div>
+                  </div>
+                  <div class="field">
+                    <label for="aVersion">Versi <span class="req" aria-hidden="true">*</span></label>
+                    <input id="aVersion" value="0.1.0" autocomplete="off" spellcheck="false" required aria-required="true">
+                    <div class="ferr" id="eVersion" hidden></div>
+                  </div>
+                </div>
+
+                <div class="fcard">
+                  <h2>Runtime</h2>
+                  <div class="frow">
+                    <div class="field">
+                      <label for="aRuntime">Tipe runtime</label>
+                      <select id="aRuntime"><option value="node">Node.js</option><option value="python">Python</option><option value="static">Static</option><option value="custom">Custom</option></select>
+                    </div>
+                    <div class="field">
+                      <label for="aEntry">Entry <span class="req" aria-hidden="true">*</span></label>
+                      <input id="aEntry" value="index.js" spellcheck="false" required aria-required="true">
+                      <div class="ferr" id="eEntry" hidden></div>
+                    </div>
+                  </div>
+                  <div class="frow">
+                    <div class="field">
+                      <label for="aPort">Port <span class="req" aria-hidden="true">*</span></label>
+                      <input id="aPort" type="number" min="1" max="65535" value="3003" inputmode="numeric" required aria-required="true">
+                      <div class="ferr" id="ePort" hidden></div>
+                    </div>
+                    <div class="field">
+                      <label for="aPreview">URL preview</label>
+                      <input id="aPreview" value="http://127.0.0.1:3003" spellcheck="false">
+                      <div class="ferr" id="ePreview" hidden></div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <span class="flabel">Environment</span>
+                    <div id="envRows"></div>
+                    <div><button class="btn" type="button" id="addEnv"><span class="ms" aria-hidden="true">add</span>Tambah env</button></div>
+                    <div class="help">Hanya huruf besar, angka, dan garis bawah. Contoh: NODE_ENV.</div>
+                    <div class="ferr" id="eEnv" hidden></div>
+                  </div>
+                </div>
+
+                <div class="formfoot actions">
+                  <a class="btn" href="#overview">Batal</a>
+                  <button class="btn primary" type="submit" id="createApp"><span class="ms" aria-hidden="true">add_box</span>Buat app</button>
+                </div>
+              </form>
+
+              <aside class="side">
+                <div class="fcard">
+                  <h2>Yang akan dibuat</h2>
+                  <div class="kv">
+                    <span>Folder</span><code id="sPath"></code>
+                    <span>Manifest</span><code>manifest.json</code>
+                    <span>Tmux</span><code id="sTmux"></code>
+                    <span>Port</span><code id="sPort"></code>
+                    <span>Status</span><span class="role-tag stop">berhenti</span>
+                  </div>
+                  <div class="note">Folder dan manifest dibuat sekali.</div>
+                </div>
+                <details class="fcard manifest" open>
+                  <summary>Manifest</summary>
+                  <pre id="manifestPreview" tabindex="0" aria-label="Pratinjau manifest">{}</pre>
+                  <div style="margin-top:10px"><button class="btn" type="button" id="copyManifest"><span class="ms" aria-hidden="true">content_copy</span>Salin manifest</button></div>
+                </details>
+              </aside>
+            </div>
+          </div>
+
+          <div id="appDone" aria-live="polite" hidden>
+            <div class="fcard">
+              <div class="donehead">
+                <span id="doneIcon" class="doneicon" aria-hidden="true"></span>
+                <div><h2 style="margin:0">App dibuat</h2><p style="color:var(--muted)"><b id="doneName"></b> terdaftar dan belum dijalankan. Nyalakan dari tabel di Overview.</p></div>
+              </div>
+              <div class="kv">
+                <span>Slug</span><code id="doneSlug"></code>
+                <span>Folder</span><code id="donePath"></code>
+                <span>Tmux</span><code id="doneTmux"></code>
+                <span>Port</span><code id="donePort"></code>
+              </div>
+              <pre id="doneManifest" style="margin-top:12px" tabindex="0" aria-label="Manifest app yang dibuat">{}</pre>
+              <div class="formfoot actions">
+                <a class="btn primary" href="#overview"><span class="ms" aria-hidden="true">dashboard</span>Buka overview</a>
+                <button class="btn" type="button" id="doneConsole"><span class="ms" aria-hidden="true">terminal</span>Buka konsol</button>
+                <button class="btn" type="button" id="copyDone"><span class="ms" aria-hidden="true">content_copy</span>Salin manifest</button>
+                <button class="btn" type="button" id="newAgain"><span class="ms" aria-hidden="true">add_box</span>Buat app lain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="v-stats" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Statistik</h1><p>Gabungan host dan semua proses. Rentang mengubah jumlah sampel yang digambar.</p></div>
+            <div class="actions"><span class="tag demo">data contoh</span></div>
+          </div>
+          <div class="toolbar">
+            <button class="chip" type="button" data-range="1h" aria-pressed="false">1 jam</button>
+            <button class="chip" type="button" data-range="24h" aria-pressed="true">24 jam</button>
+            <button class="chip" type="button" data-range="30d" aria-pressed="false">30 hari</button>
+            <button class="chip" type="button" data-range="1y" aria-pressed="false">1 tahun</button>
+            <label class="count" for="statSort">Sortir sumbu</label>
+            <select id="statSort" style="width:auto" aria-label="Sortir sumbu waktu"><option value="jam">Jam</option><option value="hari" selected>Hari</option><option value="mingguan">Mingguan</option></select>
+            <span class="count" id="statsRangeNote"></span>
+          </div>
+          <div class="statgrid" id="statCards"></div>
+          <section class="panel" aria-labelledby="netChartTitle">
+            <h2 id="netChartTitle">Trafik jaringan masuk dan keluar host</h2>
+            <div class="legend" id="netLegend"></div>
+            <div class="chartwrap" id="netChart"></div>
+            <div class="axis" id="netAxis" aria-hidden="true"></div>
+          </section>
+          <div class="cols even">
+            <section class="panel" aria-labelledby="topAppsTitle"><h2 id="topAppsTitle">Proses dengan CPU tertinggi</h2><div id="topApps"></div></section>
+            <section class="panel" aria-labelledby="statsSummaryTitle"><h2 id="statsSummaryTitle">Ringkasan</h2><div class="kv" id="statsSummary"></div></section>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="v-app-stats" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Statistik app</h1><p>Pemakaian satu proses yang dipilih. Berbeda dari angka gabungan di halaman Statistik.</p></div>
+            <div class="actions"><span class="tag demo">data contoh</span></div>
+          </div>
+          <div class="app-picker">
+            <div class="field"><label for="statApp">App</label><select id="statApp"></select></div>
+            <button class="btn" type="button" id="statConsole"><span class="ms" aria-hidden="true">terminal</span>Buka konsol</button>
+            <a class="btn" href="#stats"><span class="ms" aria-hidden="true">monitoring</span>Statistik semua</a>
+          </div>
+          <div id="appStatHead"></div>
+          <div class="statgrid" id="appStatCards"></div>
+          <section class="panel" aria-labelledby="appPerfTitle">
+            <h2 id="appPerfTitle">Pemakaian CPU dan RAM proses</h2>
+            <div class="legend" id="appPerfLegend"></div>
+            <div class="chartwrap" id="appPerfChart"></div>
+            <div class="axis" id="appPerfAxis" aria-hidden="true"></div>
+          </section>
+          <section class="panel" style="margin-top:16px" aria-labelledby="appNetTitle">
+            <h2 id="appNetTitle">Trafik jaringan proses</h2>
+            <div class="legend" id="appNetLegend"></div>
+            <div class="chartwrap" id="appNetChart"></div>
+            <div class="axis" id="appNetAxis" aria-hidden="true"></div>
+          </section>
+          <div class="cols even">
+            <section class="panel" aria-labelledby="appDetailTitle"><h2 id="appDetailTitle">Detail proses</h2><div class="kv" id="appDetail"></div></section>
+            <section class="panel" aria-labelledby="appSamplesTitle">
+              <h2 id="appSamplesTitle">Sampel terakhir</h2>
+              <div class="table-wrap"><table><thead><tr><th>Waktu</th><th>CPU</th><th>RAM</th><th>Masuk</th><th>Keluar</th></tr></thead><tbody id="appSamples"></tbody></table></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="v-logs" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Logs</h1><p>Gabungan log panel dan app. Filter berlaku pada baris yang sudah dimuat.</p></div>
+            <div class="actions"><span class="tag demo">data contoh</span></div>
+          </div>
+          <div class="toolbar">
+            <button class="chip" type="button" data-level="all" aria-pressed="true">Semua</button>
+            <button class="chip" type="button" data-level="err" aria-pressed="false">Error</button>
+            <button class="chip" type="button" data-level="warn" aria-pressed="false">Peringatan</button>
+            <button class="chip" type="button" data-level="info" aria-pressed="false">Info</button>
+            <label class="search" for="logQ"><span class="ms" aria-hidden="true">search</span><input id="logQ" placeholder="Cari pesan atau app" aria-label="Cari log" autocomplete="off"></label>
+            <select id="logApp" style="width:auto" aria-label="Filter app"><option value="all">Semua app</option></select>
+            <button class="btn quiet" type="button" id="logReset">Reset</button>
+          </div>
+          <div class="logbar"><span id="logSummary"></span><span id="logErrCount"></span></div>
+          <div class="loglist" id="logList"></div>
+          <div class="empty-inline" id="logEmpty" hidden>
+            <span>Tidak ada log yang cocok. Perluas filter atau hapus kata pencarian.</span>
+            <button class="btn" type="button" id="logEmptyReset">Reset filter</button>
+          </div>
+          <div class="listfoot">
+            <button class="btn" type="button" id="logMore"><span class="ms" aria-hidden="true">expand_more</span>Muat 10 lagi</button>
+            <span class="count" id="logFootNote"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="v-alerts" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Alerts</h1><p>Satu masalah satu baris. Tandai dibaca setelah ditangani, riwayat tetap tersimpan.</p></div>
+            <div class="actions">
+              <button class="btn" type="button" id="ackAll"><span class="ms" aria-hidden="true">done_all</span>Tandai semua dibaca</button>
+              <span class="tag demo">data contoh</span>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="chip" type="button" data-sev="all" aria-pressed="true">Semua</button>
+            <button class="chip" type="button" data-sev="crit" aria-pressed="false">Kritis</button>
+            <button class="chip" type="button" data-sev="warn" aria-pressed="false">Peringatan</button>
+            <button class="chip" type="button" data-sev="info" aria-pressed="false">Info</button>
+            <span class="count" id="alertSummaryTop"></span>
+          </div>
+          <div class="alertlist" id="alertList"></div>
+          <div class="empty-inline" id="alertEmpty" hidden>Tidak ada alert untuk filter ini.</div>
+        </div>
+      </div>
+
+      <div class="view" id="v-deploy" hidden>
+        <div class="page">
+          <div class="pagehead">
+            <div><h1>Deploy</h1><p>Tarik kode, restart sesi tmux, lalu healthcheck. Rollback memakai rilis sebelumnya dan tidak menghapus riwayat.</p></div>
+            <div class="actions"><span class="tag demo">data contoh</span></div>
+          </div>
+          <div class="deploygrid">
+            <div class="formcol">
+              <form class="fcard" id="deployForm">
+                <h2>Deploy app</h2>
+                <div class="frow">
+                  <div class="field"><label for="dApp">App</label><select id="dApp"></select></div>
+                  <div class="field"><label for="dBranch">Branch</label><select id="dBranch"><option>main</option><option>production</option></select></div>
+                </div>
+                <div class="frow">
+                  <div class="field"><label for="dCommit">Commit</label><input id="dCommit" value="a1b2c3d" spellcheck="false" autocomplete="off" class="mono"></div>
+                  <div class="field"><label for="dStrategy">Strategi</label><select id="dStrategy"><option>Rolling restart</option><option>Stop lalu start</option></select></div>
+                </div>
+                <div class="actions">
+                  <button class="btn primary" type="submit" id="dRun"><span class="ms" aria-hidden="true">cloud_upload</span>Deploy sekarang</button>
+                  <span class="count" id="dNote">Healthcheck / setelah restart</span>
+                </div>
+                <ol class="dsteps" id="deploySteps" aria-live="polite" hidden></ol>
+                <div class="notice" id="deployResult" role="status" hidden style="margin:16px 0 0"></div>
+              </form>
+              <section class="fcard" aria-labelledby="deployHistoryTitle">
+                <h2 id="deployHistoryTitle">Riwayat deploy <span class="count" id="deployCount"></span></h2>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>App</th><th>Versi</th><th>Commit</th><th>Status</th><th>Waktu</th><th class="ta-r">Aksi</th></tr></thead>
+                    <tbody id="deployRows"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+            <aside class="side">
+              <section class="fcard" aria-labelledby="tsTitle">
+                <h2 id="tsTitle">Jaringan Tailscale</h2>
+                <div class="netstatus"><span class="dot" aria-hidden="true"></span><b>tersambung</b><span class="count">3 peer</span></div>
+                <div class="kv">
+                  <span>Tailnet</span><code>server.pardus-tint.ts.net</code>
+                  <span>Serve</span><code>https://server.pardus-tint.ts.net:8444</code>
+                  <span>Lokal</span><code>127.0.0.1:8080</code>
+                  <span>Handshake</span><code>12 detik lalu</code>
+                </div>
+                <div class="actions netactions">
+                  <button class="btn" type="button" id="tsCopy"><span class="ms" aria-hidden="true">content_copy</span>Salin URL</button>
+                  <button class="btn" type="button" id="tsTest"><span class="ms" aria-hidden="true">wifi_tethering</span>Uji koneksi</button>
+                </div>
+                <div class="help" id="tsResult" role="status" style="margin-top:10px">Tailnet saja, tanpa Funnel. Port 443 dipakai statmon.</div>
+              </section>
+              <section class="fcard" aria-labelledby="previewTitle">
+                <h2 id="previewTitle">Preview lewat Tailscale</h2>
+                <div class="field"><label for="dPreview">App</label><select id="dPreview"></select></div>
+                <div class="kv"><span>URL</span><code id="previewUrl"></code></div>
+                <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="previewCopy"><span class="ms" aria-hidden="true">content_copy</span>Salin URL preview</button></div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="bottomnav" aria-label="Navigasi cepat">
+    <a href="#overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span>Overview</a>
+    <a href="#logs" data-nav="logs"><span class="ms" aria-hidden="true">receipt_long</span>Logs</a>
+    <a href="#alerts" data-nav="alerts"><span class="ms" aria-hidden="true">notifications</span>Alerts</a>
+    <a href="#deploy" data-nav="deploy"><span class="ms" aria-hidden="true">cloud_upload</span>Deploy</a>
+    <button type="button" id="bottomMenu" aria-label="Buka menu lengkap"><span class="ms" aria-hidden="true">menu</span>Menu</button>
+  </nav>
+</section>
+
+<section class="screen" id="s-states" data-screen="states">
+  <header class="topbar">
+    <span class="wordmark">portal</span>
+    <div class="crumbs"><span class="sep" aria-hidden="true">/</span><b>State dan edge case</b></div>
+    <div class="grow"></div>
+    <a class="btn" href="#overview"><span class="ms" aria-hidden="true">arrow_back</span>Kembali ke panel</a>
+  </header>
+  <div class="page">
+    <div class="pagehead">
+      <div><h1>State</h1><p>Pratinjau komponen, bukan kontrol aktif. Setiap layar data punya versi ini.</p></div>
+      <span class="tag demo">data contoh</span>
+    </div>
+    <div class="stategrid">
+      <div class="state"><div class="view"><div><div class="t">Belum ada app</div><div class="d">Folder /root/apps belum punya manifest.json. Buat app pertama atau salin folder yang sudah ada.</div><span class="fake pri" aria-hidden="true">Buat app pertama</span></div></div><div class="cap">Kosong, apps</div></div>
+      <div class="state"><div class="view"><div><div class="t">Tidak ada log di rentang ini</div><div class="d">Perluas rentang waktu atau hapus filter level.</div><span class="fake" aria-hidden="true">Reset filter</span></div></div><div class="cap">Kosong, logs</div></div>
+      <div class="state"><div class="view"><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i style="width:40%"></i></div></div><div class="cap">Memuat, skeleton dengan teks "Memuat data host" di layar nyata</div></div>
+      <div class="state"><div class="view"><div><div class="t" style="color:var(--crit)">Panel gagal memuat data</div><div class="d">SQLite terkunci proses lain. Data terakhir 12:05. Coba lagi dalam beberapa detik.</div><span class="fake" aria-hidden="true">Coba lagi</span></div></div><div class="cap">Gagal, 500</div></div>
+      <div class="state"><div class="view"><div><div class="t" style="color:var(--accent)">Panel tidak terjangkau</div><div class="d">Koneksi ke pixel-7 terputus 2 menit lalu. Mencoba menyambung ulang.</div><span class="fake" aria-hidden="true">Sambung ulang</span></div></div><div class="cap">Offline, WebSocket</div></div>
+      <div class="state"><div class="view"><div><div class="t">Viewer tidak punya akses konsol</div><div class="d">Minta admin menaikkan role ke operator.</div></div></div><div class="cap">Terlarang, 403</div></div>
+      <div class="state"><div class="view"><div><div class="t">Halaman tidak ditemukan</div><div class="d">Periksa alamat atau kembali ke overview.</div><span class="fake" aria-hidden="true">Ke overview</span></div></div><div class="cap">Tidak ada, 404</div></div>
+      <div class="state"><div class="view"><div><div class="t" style="color:var(--accent)">Sesi berakhir</div><div class="d">Tidak ada aktivitas selama 30 menit. Masuk lagi untuk melanjutkan.</div><span class="fake pri" aria-hidden="true">Masuk lagi</span></div></div><div class="cap">Sesi habis</div></div>
+    </div>
+  </div>
+</section>
+
+<div class="scrim" id="consoleScrim"></div>
+<aside class="console" id="console" role="dialog" aria-modal="true" aria-labelledby="consoleTitle" aria-hidden="true" inert>
+  <div class="chead">
+    <span class="nm" id="consoleTitle">absen-app</span>
+    <span class="st" id="consoleStatus"></span>
+    <button class="btn iconbtn quiet close" id="consoleClose" type="button" aria-label="Tutup konsol"><span class="ms" aria-hidden="true">close</span></button>
+  </div>
+  <div class="ctools">
+    <button class="btn" id="startBtn" type="button" hidden><span class="ms" aria-hidden="true">play_arrow</span>Nyalakan</button>
+    <button class="btn danger" id="stopBtn" type="button"><span class="ms" aria-hidden="true">stop_circle</span>Hentikan (SIGTERM)</button>
+    <button class="btn" id="sigintBtn" type="button"><span class="ms" aria-hidden="true">keyboard</span>Kirim Ctrl+C</button>
+    <button class="btn quiet" id="clearBtn" type="button"><span class="ms" aria-hidden="true">delete_sweep</span>Bersihkan</button>
+  </div>
+  <div class="term" id="term" tabindex="0" aria-label="Keluaran konsol"></div>
+  <div class="cin">
+    <span aria-hidden="true">$</span>
+    <input id="cin" aria-label="Perintah konsol" placeholder="ketik perintah, Enter untuk menjalankan" autocomplete="off" spellcheck="false">
+  </div>
+</aside>
+
+<div class="scrim" id="modalScrim"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true" inert>
+  <h2 id="modalTitle">Nonaktifkan pengguna?</h2>
+  <p id="modalBody"></p>
+  <div class="target">
+    <div class="avatar" id="mInit" aria-hidden="true"></div>
+    <div><div class="nm" id="mName"></div><div class="em sub-line" id="mMeta"></div></div>
+  </div>
+  <div class="foot">
+    <button class="btn" id="mCancel" type="button">Batal</button>
+    <button class="btn danger" id="mOk" type="button"><span class="ms" aria-hidden="true">power_settings_new</span>Nonaktifkan</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="mark ms" aria-hidden="true">check_circle</span><span id="toastMsg"></span></div>
+
+<div class="harness" role="navigation" aria-label="Navigasi mockup">
+  <span class="tag demo">data contoh</span>
+  <button type="button" data-go="login">Login</button>
+  <button type="button" data-go="overview">Overview</button>
+  <button type="button" data-go="users">Pengguna</button>
+  <button type="button" data-go="new">Buat pengguna</button>
+  <button type="button" data-go="new-app">Buat app</button>
+  <button type="button" data-go="logs">Logs</button>
+  <button type="button" data-go="alerts">Alerts</button>
+  <button type="button" data-go="deploy">Deploy</button>
+  <button type="button" data-go="stats">Statistik</button>
+  <button type="button" data-go="app-stats">Statistik app</button>
+  <button type="button" data-go="states">State</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/static/fonts/lexend-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/static/fonts/material-symbols-outlined.ttf") format("truetype");
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --surf: #12151a;
+  --surf-2: #181c23;
+  --surf-3: #1f242d;
+  --term: #080a0d;
+  --line: #272e38;
+  --line-2: #657080;
+  --text: #edeff2;
+  --muted: #b2bac6;
+  --dim: #949fad;
+  --accent: #f6821f;
+  --accent-ink: #120800;
+  --accent-bg: #28180b;
+  --ok: #3fb97c;
+  --ok-bg: #10261b;
+  --warn: #eab308;
+  --warn-bg: #272009;
+  --crit: #f26d6d;
+  --crit-bg: #2b1416;
+  --c-cpu: #f6821f;
+  --c-ram: #60a5fa;
+  --c-rx: #34d399;
+  --c-tx: #c084fc;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --surf: #ffffff;
+  --surf-2: #eef1f6;
+  --surf-3: #e3e8f0;
+  --term: #0e1116;
+  --line: #d5dce6;
+  --line-2: #626d7e;
+  --text: #11161f;
+  --muted: #3d4756;
+  --dim: #505c6e;
+  --accent: #b54500;
+  --accent-ink: #ffffff;
+  --accent-bg: #fff1e6;
+  --ok: #137347;
+  --ok-bg: #e6f5ed;
+  --warn: #915500;
+  --warn-bg: #fef5e6;
+  --crit: #bc2424;
+  --crit-bg: #fdecec;
+  --c-cpu: #c84e00;
+  --c-ram: #1d63dc;
+  --c-rx: #0f8254;
+  --c-tx: #7e3af2;
+}
+
+:root {
+  --sans: "Lexend", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  --r-panel: 8px;
+  --r-ctrl: 6px;
+  --r-tag: 4px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --topbar: 52px;
+  --rail: 228px;
+}

@@ -1,0 +1,143 @@
+name: Branch PR Flow & Production Gate
+
+on:
+  push:
+  pull_request:
+    branches:
+      - dev
+      - master
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ci-test:
+    name: Pytest Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run unit & integration tests
+        run: pytest -v
+
+  production-purity-gate:
+    name: Production Purity Gate (master)
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+
+      - name: Verify no dev/preview/mockup UI or secrets in production tree
+        shell: python {0}
+        run: |
+          import pathlib, sys
+
+          frontend = pathlib.Path("frontend")
+          errors = []
+
+          if (frontend / "static" / "js" / "pages" / "states.js").exists():
+              errors.append("frontend/static/js/pages/states.js tidak boleh ada di branch master.")
+
+          forbidden = ("#/states", "State UI", "data contoh", "Referensi")
+          for ext in ("*.html", "*.css", "*.js"):
+              for path in frontend.rglob(ext):
+                  text = path.read_text(encoding="utf-8")
+                  for marker in forbidden:
+                      if marker in text:
+                          errors.append(f"Marker uji coba {marker!r} ditemukan di {path}")
+
+          for tracked_bad in (".env",):
+              if pathlib.Path(tracked_bad).exists():
+                  errors.append(f"File sensitif {tracked_bad} tidak boleh ter-commit ke repo.")
+
+          if list(pathlib.Path(".").glob("*.db")):
+              errors.append("File database *.db tidak boleh ter-commit ke repo.")
+
+          if errors:
+              for err in errors:
+                  print(f"::error::{err}")
+              sys.exit(1)
+          print("Production purity gate passed.")
+
+  auto-pr-to-dev:
+    name: Auto Open PR (* -> dev)
+    needs: ci-test
+    if: github.event_name == 'push' && github.ref_name != 'master' && github.ref_name != 'dev'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Open PR to dev if none exists
+        run: |
+          HEAD_BRANCH="${GITHUB_REF_NAME}"
+          if ! git ls-remote --exit-code --heads origin dev >/dev/null 2>&1; then
+            echo "::warning::Branch 'dev' belum ada di remote origin. Buat branch 'dev' terlebih dahulu."
+            exit 0
+          fi
+
+          EXISTING=$(gh pr list --base dev --head "$HEAD_BRANCH" --state open --json number --jq 'length')
+          if [ "$EXISTING" -gt 0 ]; then
+            echo "PR terbuka untuk $HEAD_BRANCH -> dev sudah ada."
+            exit 0
+          fi
+
+          gh pr create \
+            --base dev \
+            --head "$HEAD_BRANCH" \
+            --title "feat: merge ${HEAD_BRANCH} ke dev" \
+            --body "PR otomatis dari branch \`${HEAD_BRANCH}\` ke lingkungan uji coba \`dev\`."
+
+  auto-pr-dev-to-master:
+    name: Auto Open PR (dev -> master)
+    needs: ci-test
+    if: github.event_name == 'push' && github.ref_name == 'dev'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Open PR dev -> master if ahead of master
+        run: |
+          if ! git ls-remote --exit-code --heads origin master >/dev/null 2>&1; then
+            echo "::warning::Branch 'master' belum ada di remote origin."
+            exit 0
+          fi
+
+          git fetch origin master:refs/remotes/origin/master
+          AHEAD=$(git rev-list --count origin/master..HEAD)
+          if [ "$AHEAD" -eq 0 ]; then
+            echo "Branch dev tidak memiliki commit baru di depan master."
+            exit 0
+          fi
+
+          EXISTING=$(gh pr list --base master --head dev --state open --json number --jq 'length')
+          if [ "$EXISTING" -gt 0 ]; then
+            echo "PR terbuka dev -> master sudah ada."
+            exit 0
+          fi
+
+          gh pr create \
+            --base master \
+            --head dev \
+            --title "release: merge dev ke master" \
+            --body "PR otomatis dari \`dev\` ke \`master\` (produksi) setelah uji coba."

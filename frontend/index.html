@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Portal App · Konsol server</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("portal-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+  <noscript><p style="padding:16px">Portal App membutuhkan JavaScript untuk berjalan.</p></noscript>
+
+  <div id="root"></div>
+
+  <div class="scrim" id="consoleScrim"></div>
+  <aside class="console" id="consoleDrawer" role="dialog" aria-modal="true" aria-labelledby="consoleTitle" aria-hidden="true" inert>
+    <div class="chead">
+      <span class="nm" id="consoleTitle">konsol</span>
+      <span class="sub-line" id="consoleStatus"></span>
+      <button class="btn iconbtn quiet close" id="consoleClose" type="button" aria-label="Tutup konsol"><span class="ms" aria-hidden="true">close</span></button>
+    </div>
+    <div class="ctools">
+      <button class="btn" id="consoleCtrlC" type="button"><span class="ms" aria-hidden="true">keyboard</span>Kirim Ctrl+C</button>
+      <button class="btn danger" id="consoleKill" type="button"><span class="ms" aria-hidden="true">stop_circle</span>Force stop</button>
+      <button class="btn quiet" id="consoleClear" type="button"><span class="ms" aria-hidden="true">delete_sweep</span>Bersihkan</button>
+    </div>
+    <div class="term" id="consoleTerm" tabindex="0" aria-label="Keluaran konsol PTY"></div>
+    <form class="cin" id="consoleInputForm">
+      <span aria-hidden="true">$</span>
+      <input id="consoleInput" aria-label="Perintah konsol" placeholder="ketik perintah, Enter untuk kirim" autocomplete="off" spellcheck="false">
+    </form>
+  </aside>
+
+  <div class="scrim" id="modalScrim"></div>
+  <div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true" inert>
+    <h2 id="modalTitle">Konfirmasi</h2>
+    <p id="modalBody"></p>
+    <div class="foot">
+      <button class="btn" id="modalCancel" type="button">Batal</button>
+      <button class="btn danger" id="modalConfirm" type="button">Lanjutkan</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span class="mark ms" aria-hidden="true">check_circle</span>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>

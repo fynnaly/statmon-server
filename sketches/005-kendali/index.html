@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal App: ruang kendali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1418; --surf:#141d22; --surf-2:#1b262c; --surf-3:#243239;
+  --line:#2c3b43; --line2:#62787f;
+  --text:#e6e4dc; --muted:#a8b4b7; --dim:#8a989c;
+  --accent:#7db3e8; --accent-ink:#08131d;
+  --ok:#7fbf9e; --crit:#e07f74; --warn:#e2b35e; --term:#0a1013;
+  --chart-cpu:#7db3e8; --chart-ram:#a99ae3; --chart-rx:#6cc6c8; --chart-tx:#d893b8;
+  --sans:"Lexend",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Segoe UI Mono",Consolas,monospace;
+  --r-panel:6px; --r-ctrl:2px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:var(--sans);font-size:14px;line-height:1.5;color:var(--text);
+  background:var(--bg);-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.screen{display:none}
+.screen.on{display:block}
+
+/* ---------- harness ---------- */
+.harness{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:50;
+  display:flex;align-items:center;gap:2px;padding:4px;background:var(--surf);
+  border:1px solid var(--line2);border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.harness .demo{font:11px var(--sans);color:var(--accent);border:1px solid #3b5b78;
+  background:#142633;border-radius:2px;padding:4px 8px;margin:0 4px 0 2px;white-space:nowrap}
+.harness button{font:500 12px var(--sans);padding:9px 12px;border-radius:2px;color:var(--muted);white-space:nowrap;min-height:44px}
+.harness button:hover{color:var(--text);background:var(--surf-2)}
+.harness button[aria-current="true"]{color:var(--accent-ink);background:var(--accent);font-weight:600}
+@media(max-width:720px){
+  .harness{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center;row-gap:4px;padding:6px}
+  .harness .demo{flex:0 0 100%;text-align:center;font-size:10px;padding:2px 6px;margin:0}
+  .harness button{flex:1 1 28%;min-width:0;padding:9px 6px;font-size:11px;text-align:center}
+}
+
+/* ---------- topbar ---------- */
+.topbar{display:flex;align-items:center;gap:16px;height:56px;padding:0 16px;
+  border-bottom:1px solid var(--line);background:var(--surf);position:sticky;top:0;z-index:30}
+.wordmark{font-weight:600;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.host{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.host b{color:var(--text);font-weight:500}
+.grow{flex:1}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.dot.warn{background:var(--warn)}
+.dot.crit{background:var(--crit)}
+.dot.off{background:var(--dim)}
+.search{display:flex;align-items:center;height:44px;padding:0 12px;min-width:180px;
+  border:1px solid var(--line2);border-radius:var(--r-ctrl);background:var(--bg);color:var(--dim);font-size:13px}
+.search input{width:100%;min-height:44px;background:none;border:0;outline:0;color:var(--text)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.search input::placeholder{color:var(--dim)}
+.who{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid var(--line)}
+.who .name{font-size:13px;line-height:1.2}
+.who .role{display:block;font-size:11px;color:var(--muted)}
+.avatar{width:32px;height:32px;border-radius:2px;display:grid;place-items:center;
+  font-size:11px;font-weight:600;letter-spacing:.02em;background:var(--surf-2);border:1px solid var(--line2);color:var(--muted);flex:none}
+.burger{display:none;width:44px;height:44px;border:1px solid var(--line2);border-radius:var(--r-ctrl);color:var(--muted);font-size:16px}
+@media(max-width:980px){
+  .burger{display:block}
+  .host{display:none}
+}
+@media(max-width:640px){
+  .topbar{gap:10px;padding:0 12px}
+  .topbar .search{display:none}
+  .who{padding-left:10px}
+  .who .name{display:none}
+}
+
+/* ---------- shell ---------- */
+.shell-body{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:calc(100vh - 56px)}
+.rail{border-right:1px solid var(--line);background:var(--surf);padding:12px 0 90px}
+.rail .group{font-size:12px;color:var(--dim);padding:14px 16px 6px}
+.navitem{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;
+  color:var(--muted);font-size:13.5px;width:100%;text-align:left;border-left:2px solid transparent}
+.navitem:hover{background:var(--surf-2);color:var(--text)}
+.navitem[aria-current="page"]{background:var(--surf-2);color:var(--text);border-left-color:var(--accent);font-weight:500}
+.navitem.is-disabled{color:var(--dim);cursor:default;border-left-color:transparent}
+.navitem.is-disabled:hover{background:none;color:var(--dim)}
+.navitem .tag{margin-left:auto;font-size:10.5px;color:var(--dim);border:1px solid var(--line2);border-radius:2px;padding:1px 5px}
+.rail .applist{padding-top:4px}
+.railnew{margin-top:10px;border-top:1px solid var(--line)}
+.applink{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;width:100%;
+  color:var(--muted);font-size:13px;text-align:left}
+.applink:hover{background:var(--surf-2);color:var(--text)}
+.applink .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.applink .port{margin-left:auto;font-size:11.5px;color:var(--dim)}
+@media(max-width:980px){
+  .shell-body{grid-template-columns:1fr}
+  .rail{position:fixed;top:56px;bottom:0;left:0;width:264px;z-index:40;
+    transform:translateX(-100%);visibility:hidden;transition:transform .16s ease,visibility .16s;
+    overflow-y:auto;box-shadow:0 0 0 1px var(--line2)}
+  .rail.open{transform:none;visibility:visible}
+}
+
+/* ---------- page ---------- */
+.page{max-width:1120px;margin:0 auto;padding:24px 20px 110px}
+@media(max-width:720px){.page{padding-bottom:170px}}
+.pagehead{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.pagehead h1{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.pagehead p{color:var(--muted);font-size:13px;margin-top:4px}
+.pagehead .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;
+  border:1px solid var(--line2);border-radius:var(--r-ctrl);background:var(--surf-2);
+  font-size:13px;font-weight:500;color:var(--text);white-space:nowrap}
+.btn:hover{background:var(--surf-3);border-color:#4a5b62}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{background:#a7cdf0;border-color:#a7cdf0}
+.btn.danger{color:var(--crit);border-color:#5b3430}
+.btn.danger:hover{background:#2a1917;border-color:#8a4742}
+.btn.quiet{background:none}
+.btn.quiet:hover{background:var(--surf-2)}
+.btn.icon{width:44px;padding:0}
+.btn .ico{flex:none}
+@media(max-width:1080px){
+  .utable .btn .lbl{display:none}
+  .utable .btn{width:44px;padding:0}
+}
+
+/* ---------- kpi ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:28px}
+.kpi{padding:16px 18px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:26px;font-weight:500;letter-spacing:-.02em;margin-top:2px}
+.kpi .v .u{font-size:13px;color:var(--muted);margin-left:2px;font-weight:400}
+.kpi .f{font-size:11.5px;color:var(--dim);margin-top:2px}
+.kpi .f.crit{color:var(--crit)}
+@media(max-width:860px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi{padding:14px 16px}
+  .kpi:nth-child(3){border-left:0;padding-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+}
+
+/* ---------- apps ---------- */
+.sec{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.sec h2{font-size:14px;font-weight:600}
+.sec .count{font-size:12px;color:var(--dim)}
+.sec .more{margin-left:auto;font-size:12.5px;color:var(--muted);min-height:44px;display:flex;align-items:center}
+.sec .more:hover{color:var(--text)}
+@media(max-width:700px){.sec .more{display:none}}
+
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-bottom:32px}
+.app{display:block;width:100%;text-align:left;background:var(--surf);border:1px solid var(--line);
+  border-radius:var(--r-panel);padding:16px;min-height:132px;color:var(--text)}
+.app:hover{border-color:#4a5b62;background:var(--surf-2)}
+.app .top{display:flex;align-items:center;gap:8px}
+.app .nm{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .port{margin-left:auto;font-size:11.5px;color:var(--dim)}
+.app .st{font-size:12px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.app .st.crit{color:var(--crit)}
+.app .st.warn{color:var(--accent)}
+.spark{width:100%;height:26px;display:block;margin:10px 0 8px;color:#4a5b62}
+.spark polyline{fill:none;stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.app .metrics{display:flex;gap:16px;font-size:11.5px;color:var(--dim)}
+.app .metrics b{color:var(--muted);font-weight:500}
+.app.wide{grid-column:span 2}
+.app.wide .errline{font:12px/1.5 var(--mono);color:var(--crit);background:#1d1414;border:1px solid #57322f;
+  border-radius:2px;padding:8px 10px;margin-top:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .open{font-size:12px;color:var(--muted);margin-top:10px}
+.app:hover .open{color:var(--text)}
+@media(max-width:700px){
+  .apps{grid-template-columns:1fr}
+  .app.wide{grid-column:span 1}
+}
+
+/* ---------- panels ---------- */
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:var(--r-panel);overflow:hidden}
+.panel h2{font-size:13px;font-weight:600;padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.panel h2 .more{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400}
+.logrow{display:flex;gap:12px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line);
+  font:12px/1.5 var(--mono);color:var(--muted)}
+.logrow:last-child{border-bottom:0}
+.logrow .lv{font:11px var(--sans);font-weight:600;flex:none;width:42px}
+.logrow .lv.i{color:var(--ok)}
+.logrow .lv.w{color:var(--accent)}
+.logrow .lv.e{color:var(--crit)}
+.logrow .msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logrow .t{margin-left:auto;font:11px var(--sans);color:var(--dim);flex:none}
+.alertrow{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+.alertrow:last-child{border-bottom:0}
+.alertrow .body{min-width:0}
+.alertrow .body b{font-weight:500;font-size:13px}
+.alertrow .body div{font-size:12px;color:var(--muted);margin-top:1px}
+.alertrow .t{margin-left:auto;font-size:11px;color:var(--dim);flex:none}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+
+/* ---------- table ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:var(--r-ctrl);
+  background:var(--surf);color:var(--muted);font-size:12.5px}
+.chip:hover{background:var(--surf-2);color:var(--text)}
+.chip[aria-pressed="true"]{background:var(--surf-2);border-color:var(--accent);color:var(--text)}
+.toolbar .search{min-width:220px;flex:1;max-width:320px;margin-left:auto}
+.utable{width:100%;border-collapse:collapse;background:var(--surf);border:1px solid var(--line);border-radius:var(--r-panel);table-layout:fixed}
+.utable th{font-size:12px;font-weight:500;color:var(--muted);text-align:left;padding:12px 16px;
+  border-bottom:1px solid var(--line);background:var(--surf-3);white-space:nowrap}
+.utable th:nth-child(1){width:31%}
+.utable th:nth-child(2){width:13%}
+.utable th:nth-child(3){width:18%}
+.utable th:nth-child(4){width:21%}
+.utable th:nth-child(5){width:17%}
+.utable td{padding:8px 16px;border-bottom:1px solid var(--line);height:56px;font-size:13px;color:var(--muted)}
+.utable tr:last-child td{border-bottom:0}
+.utable tbody tr:hover{background:var(--surf-2)}
+.utable .who-cell{display:flex;align-items:center;gap:12px;min-width:0}
+.utable .who-cell>div{min-width:0}
+.utable .who-cell .nm{color:var(--text);font-size:13px;display:flex;align-items:center;gap:8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.utable .who-cell .em{font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.role-tag{font-size:11.5px;padding:3px 8px;border-radius:2px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.role-tag.admin{border-color:#3b5b78;color:var(--accent)}
+.role-tag.operator{border-color:#3b5b78;color:#7db3e8}
+.role-tag.viewer{color:var(--dim)}
+.state-cell{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.ta-r{text-align:right}
+.empty-cell{padding:40px 16px;text-align:center;color:var(--dim);font-size:13px;height:auto}
+@media(max-width:760px){
+  .utable th:nth-child(3),.utable td:nth-child(3),
+  .utable th:nth-child(4),.utable td:nth-child(4){display:none}
+  .utable th:nth-child(1){width:auto}
+  .utable th:nth-child(2){width:92px}
+  .utable th:nth-child(5){width:64px}
+  .utable th,.utable td{padding:8px 10px}
+  .utable .ta-r .role-tag{display:none}
+  .toolbar .search{flex:none;max-width:none;margin-left:0;width:100%}
+}
+
+/* ---------- form ---------- */
+.formgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.fcard{background:var(--surf);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;margin-bottom:12px}
+.fcard h2{font-size:13px;font-weight:600;margin-bottom:16px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f{margin-bottom:16px}
+.f:last-child{margin-bottom:0}
+.f label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.f .req{color:var(--accent)}
+.f input,.f select{width:100%;min-height:44px;padding:0 12px;background:var(--bg);
+  border:1px solid var(--line2);border-radius:var(--r-ctrl);font-size:13px;color:var(--text)}
+.f input:focus,.f select:focus{border-color:var(--accent)}
+.f .help{font-size:11.5px;color:var(--dim);margin-top:6px;line-height:1.45}
+.inline{display:flex;gap:8px}
+.inline input{flex:1}
+.roleopt{display:flex;gap:12px;padding:14px;border:1px solid var(--line2);border-radius:var(--r-ctrl);
+  background:var(--surf-2);cursor:pointer;margin-bottom:8px}
+.roleopt:hover{border-color:#4a5b62}
+.roleopt.on{border-color:var(--accent);background:#142633}
+.roleopt input{appearance:none;width:16px;height:16px;border:1px solid var(--line2);border-radius:50%;
+  background:var(--bg);flex:none;margin-top:2px;position:relative;cursor:pointer}
+.roleopt input:checked{border-color:var(--accent)}
+.roleopt input:checked::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+.roleopt .rt{font-size:13px;font-weight:500}
+.roleopt .rd{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+.switch{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line2);
+  border-radius:var(--r-ctrl);background:var(--surf-2);cursor:pointer}
+.switch .track{width:40px;height:22px;border-radius:11px;background:var(--line2);position:relative;flex:none;transition:background .16s}
+.switch .track i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left .16s,background .16s}
+.switch[aria-checked="true"] .track{background:#3b5b78}
+.switch[aria-checked="true"] .track i{left:20px;background:var(--accent)}
+.switch .tt{font-size:12.5px}
+.switch .td{font-size:11.5px;color:var(--dim);margin-top:2px}
+.formfoot{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.side{position:sticky;top:72px}
+.plist{display:grid;gap:8px}
+.pitem{display:flex;gap:9px;align-items:center;font-size:12.5px;color:var(--muted)}
+.pitem .mark{width:14px;color:var(--ok)}
+.pitem.no{color:var(--dim)}
+.pitem.no .mark{color:var(--dim)}
+.side .note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--dim);line-height:1.5}
+@media(max-width:900px){
+  .formgrid{grid-template-columns:1fr}
+  .side{position:static}
+  .frow{grid-template-columns:1fr}
+}
+
+/* ---------- buat app ---------- */
+.ferr{font-size:11.5px;color:var(--crit);margin-top:6px;line-height:1.4}
+.f input.invalid,.f select.invalid,.envrow input.invalid{border-color:var(--crit)}
+.formalert{background:#2a1917;border:1px solid #5b3430;border-radius:var(--r-ctrl);padding:12px 14px;
+  color:#f3c4be;font-size:12.5px;margin-bottom:16px;line-height:1.5}
+.formalert ul{margin:6px 0 0 18px;padding:0}
+.formalert b{color:var(--text)}
+.envrow{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;margin-bottom:8px}
+.envrow input{min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line2);
+  border-radius:var(--r-ctrl);font:12.5px var(--mono);color:var(--text)}
+.envrow .btn{width:44px;padding:0}
+.depgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.dep{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid var(--line2);
+  border-radius:var(--r-ctrl);background:var(--bg);font-size:13px;color:var(--text);cursor:pointer}
+.dep:hover{border-color:#4a5b62}
+.dep input{width:16px;height:16px;accent-color:var(--accent);flex:none}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;font-size:12px;color:var(--muted);align-items:baseline}
+.kv code{font:12px var(--mono);color:var(--text);overflow-wrap:anywhere;text-align:right}
+.manifest summary{cursor:pointer;font-size:13px;font-weight:600;list-style:none;
+  display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.manifest summary::-webkit-details-marker{display:none}
+.manifest summary::after{content:"+";color:var(--accent);font-weight:500}
+.manifest[open] summary::after{content:"-"}
+.manifest pre{margin:12px 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:2px;
+  font:11.5px/1.55 var(--mono);color:var(--muted);max-height:320px;overflow:auto;white-space:pre}
+.manifest .btn{width:100%}
+.donehead{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}
+.donehead .dot{margin-top:6px}
+.donehead h2{margin-bottom:4px}
+.donep{font-size:12.5px;color:var(--muted);line-height:1.5}
+.donecard pre{margin:12px 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:2px;
+  font:11.5px/1.55 var(--mono);color:var(--muted);max-height:420px;overflow:auto;white-space:pre}
+@media(max-width:560px){
+  .depgrid{grid-template-columns:1fr}
+  .envrow{grid-template-columns:1fr 1fr 44px}
+  .envrow input{font-size:11.5px;padding:0 8px}
+}
+
+/* ---------- console ---------- */
+.scrim{position:fixed;inset:0;background:rgba(6,5,4,.7);z-index:60;display:none}
+.scrim.on{display:block}
+.console{position:fixed;top:0;right:0;bottom:0;width:min(660px,100%);z-index:61;
+  background:var(--term);border-left:1px solid var(--line2);display:flex;flex-direction:column;
+  transform:translateX(101%);visibility:hidden;transition:transform .18s ease,visibility .18s;
+  box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+.console.on{transform:none;visibility:visible}
+.chead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surf)}
+.chead .nm{font-size:14px;font-weight:500}
+.chead .st{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.chead .close{margin-left:auto;width:44px;height:44px;border:1px solid var(--line2);border-radius:var(--r-ctrl);color:var(--muted);font-size:15px}
+.chead .close:hover{background:var(--surf-2);color:var(--text)}
+.ctools{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surf);flex-wrap:wrap}
+.ctools .btn{min-height:44px;padding:0 12px;font-size:12px}
+.term{flex:1;overflow:auto;padding:12px 16px;font:12.5px/1.65 var(--mono);color:#e6e4dc;background:var(--term)}
+.term .l{white-space:pre-wrap;word-break:break-word}
+.term .ts{color:#8a989c}
+.term .ok{color:var(--ok)}
+.term .w{color:var(--warn)}
+.term .e{color:var(--crit)}
+.term .d{color:#8a989c}
+.term .p{color:#e2b35e}
+.cin{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);background:var(--surf);padding:0 16px;min-height:52px}
+.cin .p{font:13px var(--mono);color:var(--accent)}
+.cin input{flex:1;background:none;border:0;outline:0;font:12.5px var(--mono);color:var(--text);min-height:44px}
+.cin input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cin input::placeholder{color:var(--dim)}
+@media(max-width:640px){
+  .console{width:100%}
+  .term{font-size:11.5px}
+}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,92vw);
+  background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-panel);z-index:81;display:none}
+.modal.on{display:block}
+.modal .h{padding:18px 18px 0;font-size:15px;font-weight:600}
+.modal .b{padding:8px 18px 18px;font-size:13px;color:var(--muted);line-height:1.55}
+.modal .b .target{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px;
+  border:1px solid var(--line);border-radius:var(--r-ctrl);background:var(--surf-2)}
+.modal .b .target .nm{color:var(--text);font-size:13px}
+.modal .b .target .em{font-size:11.5px;color:var(--dim)}
+.modal .f{display:flex;gap:8px;justify-content:flex-end;padding:0 18px 18px}
+
+/* ---------- login ---------- */
+.login{min-height:100vh;display:grid;place-items:center;padding:32px 20px 100px}
+.login .card{width:100%;max-width:400px;background:var(--surf);border:1px solid var(--line2);border-radius:var(--r-panel);padding:28px 24px}
+.login .wordmark{font-size:16px;margin-bottom:22px}
+.login h1{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.login .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+.banner{display:none;gap:10px;margin-top:16px;padding:12px;border:1px solid #5b3430;background:#2a1917;border-radius:var(--r-ctrl);font-size:12.5px;color:#f0b8b2}
+.banner.on{display:flex}
+.banner b{display:block;color:#f3c1bc;font-weight:600}
+.banner .ic{color:var(--crit);flex:none}
+.login .foot{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.5}
+.login .meta{text-align:center;font-size:11.5px;color:var(--dim);margin-top:14px}
+.spin{width:14px;height:14px;border:2px solid rgba(26,18,6,.35);border-top-color:var(--accent-ink);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- states ---------- */
+.stategrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.state{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surf);overflow:hidden}
+.state .view{min-height:170px;display:grid;place-items:center;text-align:center;padding:20px;background:var(--bg)}
+.state .cap{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.state .cap .tag{margin-left:auto;font-size:10.5px;color:var(--dim);border:1px solid var(--line2);border-radius:2px;padding:1px 5px}
+.state .t{font-size:13.5px;font-weight:500}
+.state .d{font-size:12px;color:var(--muted);margin-top:4px;max-width:240px;line-height:1.45}
+.state .fake{margin-top:12px;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;
+  border:1px solid var(--line2);border-radius:var(--r-ctrl);font-size:12px;color:var(--muted)}
+.state .fake.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.skel{display:grid;gap:8px;width:80%}
+.skel i{display:block;height:8px;background:#243239;border-radius:2px}
+.skel i:nth-child(1){width:55%}
+.skel i:nth-child(3){width:75%}
+.state .code{font:12px var(--mono);color:var(--dim)}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;top:14px;right:14px;z-index:200;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:#15251f;border:1px solid #3d5a4e;border-radius:var(--r-ctrl);
+  font-size:13px;color:#cfe4d6;transform:translateY(-160%);transition:transform .18s}
+.toast.on{transform:none}
+
+/* ---------- utils ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section class="screen" id="s-login">
+  <div class="login">
+    <div>
+      <div class="card">
+        <div class="wordmark">portal</div>
+        <h1>Masuk ke panel</h1>
+        <p class="sub">pixel-7, Debian, akses root</p>
+
+        <div class="banner" id="loginErr" role="alert">
+          <span class="ic" aria-hidden="true">!</span>
+          <span><b id="errTitle">Password salah</b><span id="errMsg">Sisa 3 percobaan sebelum jeda 60 detik.</span></span>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <div class="f" style="margin-top:18px">
+            <label for="lu">Username</label>
+            <input id="lu" name="username" value="ghif" autocomplete="username">
+          </div>
+          <div class="f">
+            <label for="lp">Password</label>
+            <input id="lp" name="password" type="password" autocomplete="current-password" placeholder="masukkan password">
+          </div>
+          <button class="btn primary" type="submit" style="width:100%" id="loginBtn">Masuk</button>
+        </form>
+
+        <p class="foot">Tidak ada pendaftaran mandiri. Akun dibuat oleh admin lewat menu Pengguna.</p>
+      </div>
+      <p class="meta">Sesi berlaku 30 hari, kecuali kamu keluar lebih dulu.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SHELL ============ -->
+<section class="screen" id="s-shell">
+  <header class="topbar">
+    <button class="burger" id="burger" aria-label="Buka menu" aria-expanded="false" aria-controls="rail">☰</button>
+    <span class="wordmark">portal</span>
+    <span class="host"><b>pixel-7</b> · Debian · root</span>
+    <div class="grow"></div>
+    <label class="search" for="appSearch">
+      <input id="appSearch" placeholder="Cari app" aria-label="Cari app">
+    </label>
+    <div class="who">
+      <div class="avatar" aria-hidden="true">GH</div>
+      <div class="name">Ghif<span class="role">admin</span></div>
+      <button class="btn quiet" id="logout">Keluar</button>
+    </div>
+  </header>
+
+  <div class="shell-body">
+    <nav class="rail" id="rail" aria-label="Navigasi utama">
+      <div class="group">Panel</div>
+      <button class="navitem" data-view="overview" aria-current="page">Overview</button>
+      <button class="navitem" data-view="users">Pengguna</button>
+      <button class="navitem" data-view="new">Buat pengguna</button>
+
+      <div class="group">Belum dibangun</div>
+      <span class="navitem is-disabled" aria-disabled="true">Logs <span class="tag">belum</span></span>
+      <span class="navitem is-disabled" aria-disabled="true">Alerts <span class="tag">belum</span></span>
+      <span class="navitem is-disabled" aria-disabled="true">Deploy <span class="tag">belum</span></span>
+
+      <div class="group">App</div>
+      <div class="applist" id="appList">
+        <button class="applink" data-app="absen-app"><span class="dot" aria-hidden="true"></span><span class="nm">absen-app</span><span class="port">3001</span></button>
+        <button class="applink" data-app="kasir-api"><span class="dot" aria-hidden="true"></span><span class="nm">kasir-api</span><span class="port">3002</span></button>
+        <button class="applink" data-app="db-main"><span class="dot" aria-hidden="true"></span><span class="nm">db-main</span><span class="port">5432</span></button>
+        <button class="applink" data-app="wa-bot"><span class="dot off" aria-hidden="true"></span><span class="nm">wa-bot</span><span class="port">tidak jalan</span></button>
+        <button class="applink" data-app="web-profil"><span class="dot crit" aria-hidden="true"></span><span class="nm">web-profil</span><span class="port">gagal</span></button>
+      </div>
+      <button class="navitem railnew" data-view="new-app">Buat app</button>
+    </nav>
+
+    <main>
+      <!-- OVERVIEW -->
+      <div class="view" id="v-overview">
+        <div class="page">
+          <div class="pagehead">
+            <div>
+              <h1>Overview</h1>
+              <p id="appSummary">5 app terdaftar, 3 jalan, 1 berhenti, 1 gagal</p>
+            </div>
+            <div class="actions">
+              <button class="btn" data-view="new-app">Buat app</button>
+              <button class="btn" data-open="absen-app">Buka konsol absen-app</button>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi"><div class="k">CPU</div><div class="v">34<span class="u">%</span></div><div class="f">rata-rata 5 menit</div></div>
+            <div class="kpi"><div class="k">RAM</div><div class="v">1,6<span class="u">dari 4 GB</span></div><div class="f">5 proses aktif</div></div>
+            <div class="kpi"><div class="k">Disk</div><div class="v">24,9<span class="u">dari 32 GB</span></div><div class="f crit">sisa 7,1 GB</div></div>
+            <div class="kpi"><div class="k">Panel hidup</div><div class="v">6<span class="u">hari</span></div><div class="f">terakhir restart 16 Nov</div></div>
+          </div>
+
+          <div class="sec">
+            <h2>Apps</h2><span class="count" id="appCount">5</span>
+            <span class="more" aria-hidden="true">Klik kartu untuk membuka konsol</span>
+          </div>
+
+          <div class="apps" id="apps">
+            <button class="app" data-open="absen-app" data-name="absen-app">
+              <div class="top"><span class="dot" aria-hidden="true"></span><span class="nm">absen-app</span><span class="port">3001</span></div>
+              <div class="st">jalan, 3 jam 12 menit</div>
+              <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,17 10,14 20,16 30,11 40,13 50,9 60,12 70,7 80,10 90,6 100,8"/></svg>
+              <div class="metrics"><span>cpu <b>12%</b></span><span>ram <b>318 MB</b></span></div>
+              <div class="open">Buka konsol</div>
+            </button>
+
+            <button class="app" data-open="kasir-api" data-name="kasir-api">
+              <div class="top"><span class="dot" aria-hidden="true"></span><span class="nm">kasir-api</span><span class="port">3002</span></div>
+              <div class="st">jalan, 6 jam 2 menit</div>
+              <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,19 10,19 20,17 30,18 40,15 50,16 60,13 70,14 80,12 90,13 100,11"/></svg>
+              <div class="metrics"><span>cpu <b>8%</b></span><span>ram <b>96 MB</b></span></div>
+              <div class="open">Buka konsol</div>
+            </button>
+
+            <button class="app" data-open="db-main" data-name="db-main">
+              <div class="top"><span class="dot" aria-hidden="true"></span><span class="nm">db-main</span><span class="port">5432</span></div>
+              <div class="st">jalan, 6 jam 4 menit</div>
+              <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,21 10,20 20,21 30,19 40,20 50,18 60,19 70,17 80,18 90,16 100,17"/></svg>
+              <div class="metrics"><span>cpu <b>5%</b></span><span>ram <b>284 MB</b></span></div>
+              <div class="open">Buka konsol</div>
+            </button>
+
+            <button class="app" data-open="wa-bot" data-name="wa-bot">
+              <div class="top"><span class="dot off" aria-hidden="true"></span><span class="nm">wa-bot</span><span class="port">tidak jalan</span></div>
+              <div class="st warn">berhenti sejak 2 hari lalu</div>
+              <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,22 100,22"/></svg>
+              <div class="metrics"><span>cpu <b>0%</b></span><span>ram <b>0 MB</b></span></div>
+              <div class="open">Buka konsol untuk menyalakan</div>
+            </button>
+
+            <button class="app wide" data-open="web-profil" data-name="web-profil">
+              <div class="top"><span class="dot crit" aria-hidden="true"></span><span class="nm">web-profil</span><span class="port">8081</span></div>
+              <div class="st crit">gagal 3 kali dalam 10 menit</div>
+              <div class="errline">Cannot find module './routes/index'</div>
+              <div class="open">Buka konsol untuk melihat jejak error</div>
+            </button>
+          </div>
+
+          <div class="cols">
+            <section class="panel">
+              <h2>Log terbaru</h2>
+              <div class="logrow"><span class="lv e">ERR</span><span class="msg">web-profil: Cannot find module './routes/index'</span><span class="t">12:05</span></div>
+              <div class="logrow"><span class="lv w">WARN</span><span class="msg">absen-app: db pool 8/10</span><span class="t">12:05</span></div>
+              <div class="logrow"><span class="lv i">INFO</span><span class="msg">absen-app: GET /api/siswa 200 8ms</span><span class="t">12:04</span></div>
+              <div class="logrow"><span class="lv i">INFO</span><span class="msg">kasir-api: POST /transaksi 201 41ms</span><span class="t">12:03</span></div>
+            </section>
+
+            <section class="panel">
+              <h2>Alerts <span class="count">3 aktif</span></h2>
+              <div class="alertrow"><span class="dot crit" aria-hidden="true"></span><div class="body"><b>web-profil gagal</b><div>exit 1, 3 kali dalam 10 menit</div></div><span class="t">2 mnt</span></div>
+              <div class="alertrow"><span class="dot warn" aria-hidden="true"></span><div class="body"><b>Disk 78 persen</b><div>sisa 7,1 GB dari 32 GB</div></div><span class="t">14 mnt</span></div>
+              <div class="alertrow"><span class="dot warn" aria-hidden="true"></span><div class="body"><b>db pool absen-app</b><div>8 dari 10 koneksi terpakai</div></div><span class="t">18 mnt</span></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS -->
+      <div class="view" id="v-users">
+        <div class="page">
+          <div class="pagehead">
+            <div>
+              <h1>Pengguna</h1>
+              <p id="userSummary">4 akun, 3 aktif, 1 nonaktif</p>
+            </div>
+            <div class="actions">
+              <button class="btn primary" data-view="new">Tambah pengguna</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button class="chip" data-role="all" aria-pressed="true">Semua</button>
+            <button class="chip" data-role="admin" aria-pressed="false">Admin</button>
+            <button class="chip" data-role="operator" aria-pressed="false">Operator</button>
+            <button class="chip" data-role="viewer" aria-pressed="false">Viewer</button>
+            <label class="search" for="uq">
+              <input id="uq" placeholder="Cari nama atau email" aria-label="Cari pengguna">
+            </label>
+          </div>
+
+          <table class="utable">
+            <thead>
+              <tr><th>Pengguna</th><th>Role</th><th>Status</th><th>Terakhir aktif</th><th class="ta-r">Aksi</th></tr>
+            </thead>
+            <tbody id="urows">
+              <tr data-role="admin" data-name="ghif ghif@portal.local" data-person="Ghif" data-init="GH" data-active="1">
+                <td>
+                  <div class="who-cell">
+                    <div class="avatar" aria-hidden="true">GH</div>
+                    <div><div class="nm">Ghif</div><div class="em">ghif@portal.local</div></div>
+                  </div>
+                </td>
+                <td><span class="role-tag admin">admin</span></td>
+                <td><span class="state-cell"><span class="dot" aria-hidden="true"></span>aktif</span></td>
+                <td>sekarang</td>
+                <td class="ta-r"><span class="role-tag" style="border-color:var(--line)">akun kamu</span></td>
+              </tr>
+              <tr data-role="operator" data-name="sinta ayu sinta@portal.local" data-person="Sinta Ayu" data-init="SA" data-active="1">
+                <td>
+                  <div class="who-cell">
+                    <div class="avatar" aria-hidden="true">SA</div>
+                    <div><div class="nm">Sinta Ayu</div><div class="em">sinta@portal.local</div></div>
+                  </div>
+                </td>
+                <td><span class="role-tag operator">operator</span></td>
+                <td><span class="state-cell"><span class="dot" aria-hidden="true"></span>aktif</span></td>
+                <td>2 jam lalu</td>
+                <td class="ta-r"><button class="btn danger" data-off="Sinta Ayu" data-init="SA" aria-label="Nonaktifkan Sinta Ayu"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="lbl">Nonaktifkan</span></button></td>
+              </tr>
+              <tr data-role="operator" data-name="bagas bagas@portal.local" data-person="Bagas" data-init="BG" data-active="1">
+                <td>
+                  <div class="who-cell">
+                    <div class="avatar" aria-hidden="true">BG</div>
+                    <div><div class="nm">Bagas</div><div class="em">bagas@portal.local</div></div>
+                  </div>
+                </td>
+                <td><span class="role-tag operator">operator</span></td>
+                <td><span class="state-cell"><span class="dot" aria-hidden="true"></span>aktif</span></td>
+                <td>3 hari lalu</td>
+                <td class="ta-r"><button class="btn danger" data-off="Bagas" data-init="BG" aria-label="Nonaktifkan Bagas"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="lbl">Nonaktifkan</span></button></td>
+              </tr>
+              <tr data-role="viewer" data-name="rina rina@portal.local" data-person="Rina" data-init="RN" data-active="0">
+                <td>
+                  <div class="who-cell">
+                    <div class="avatar" aria-hidden="true">RN</div>
+                    <div><div class="nm">Rina</div><div class="em">rina@portal.local</div></div>
+                  </div>
+                </td>
+                <td><span class="role-tag viewer">viewer</span></td>
+                <td><span class="state-cell"><span class="dot off" aria-hidden="true"></span>nonaktif</span></td>
+                <td>12 hari lalu</td>
+                <td class="ta-r"><button class="btn" data-on="Rina" data-init="RN" aria-label="Aktifkan Rina"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="lbl">Aktifkan</span></button></td>
+              </tr>
+              <tr class="empty-row" hidden>
+                <td colspan="5" class="empty-cell">Tidak ada pengguna yang cocok dengan filter ini.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- NEW USER -->
+      <div class="view" id="v-new">
+        <div class="page">
+          <div class="pagehead">
+            <div>
+              <h1>Buat pengguna</h1>
+              <p>Akun langsung aktif, kecuali kamu mematikan sakelarnya.</p>
+            </div>
+            <div class="actions"><button class="btn" data-view="users">Batal</button></div>
+          </div>
+
+          <div class="formgrid">
+            <div>
+              <div class="fcard">
+                <h2>Identitas</h2>
+                <div class="frow">
+                  <div class="f">
+                    <label for="nName">Nama lengkap <span class="req">wajib</span></label>
+                    <input id="nName" value="Dimas Prakoso">
+                  </div>
+                  <div class="f">
+                    <label for="nUser">Username <span class="req">wajib</span></label>
+                    <input id="nUser" value="dimas">
+                    <div class="help">Dipakai untuk login, tidak bisa diubah setelah dibuat.</div>
+                  </div>
+                </div>
+                <div class="f">
+                  <label for="nEmail">Email, untuk reset password</label>
+                  <input id="nEmail" value="dimas@portal.local">
+                </div>
+              </div>
+
+              <div class="fcard">
+                <h2>Role dan izin</h2>
+                <label class="roleopt on" data-role="operator">
+                  <input type="radio" name="role" value="operator" checked>
+                  <span>
+                    <span class="rt">Operator</span>
+                    <span class="rd">Boleh membuka konsol, menyalakan dan menghentikan app, dan deploy. Tidak bisa mengelola pengguna atau menghapus app.</span>
+                  </span>
+                </label>
+                <label class="roleopt" data-role="admin">
+                  <input type="radio" name="role" value="admin">
+                  <span>
+                    <span class="rt">Admin</span>
+                    <span class="rd">Akses penuh, termasuk mengelola pengguna, mengubah manifest, dan pengaturan sistem.</span>
+                  </span>
+                </label>
+                <label class="roleopt" data-role="viewer">
+                  <input type="radio" name="role" value="viewer">
+                  <span>
+                    <span class="rt">Viewer</span>
+                    <span class="rd">Hanya melihat overview, statistik, dan log. Tanpa konsol, tanpa aksi.</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="fcard">
+                <h2>Kredensial</h2>
+                <div class="f">
+                  <label for="nPass">Password awal</label>
+                  <div class="inline">
+                    <input id="nPass" value="portal-x7k2qm" style="font-family:var(--mono)">
+                    <button class="btn" id="genPass">Buat otomatis</button>
+                  </div>
+                  <div class="help">Ditampilkan sekali. Salin dan kirim lewat kanal aman.</div>
+                </div>
+                <div class="switch" id="forceChg" role="switch" aria-checked="true" tabindex="0">
+                  <span class="track" aria-hidden="true"><i></i></span>
+                  <span>
+                    <span class="tt">Wajib ganti password saat login pertama</span>
+                    <span class="td">Direkomendasikan. Password sementara tidak berlaku setelah diganti.</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="formfoot">
+                <button class="btn primary" id="saveUser">Simpan pengguna</button>
+                <button class="btn" data-view="users">Batal</button>
+              </div>
+            </div>
+
+            <aside class="side">
+              <div class="fcard">
+                <h2>Izin efektif: <span id="roleLabel">operator</span></h2>
+                <div class="plist" id="permList"></div>
+                <div class="note">Ditegakkan di server. Antarmuka hanya menyembunyikan yang tidak relevan. Akun ini tercatat di audit sebagai <b id="auditName" style="color:var(--muted)">dimas</b>.</div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUAT APP -->
+      <div class="view" id="v-new-app">
+        <div class="page">
+          <div class="pagehead">
+            <div>
+              <h1>Buat app</h1>
+              <p>Satu folder, satu manifest. Panel tidak mengubah isi app setelah dibuat.</p>
+            </div>
+            <div class="actions">
+              <button class="btn" data-view="overview" id="appCancelTop">Batal</button>
+            </div>
+          </div>
+
+          <div id="appFormWrap">
+            <div class="formalert" id="appFormErr" role="alert" hidden></div>
+
+            <div class="formgrid">
+              <form id="appForm" novalidate>
+                <div class="fcard">
+                  <h2>Identitas</h2>
+                  <div class="frow">
+                    <div class="f">
+                      <label for="aSlug">Slug <span class="req">wajib</span></label>
+                      <input id="aSlug" placeholder="contoh: stok-app" autocomplete="off" spellcheck="false">
+                      <div class="help">Huruf kecil, angka, tanda hubung. Menjadi nama folder dan tmux session.</div>
+                      <div class="ferr" id="eSlug" hidden></div>
+                    </div>
+                    <div class="f">
+                      <label for="aName">Nama app <span class="req">wajib</span></label>
+                      <input id="aName" placeholder="Stok App">
+                      <div class="ferr" id="eName" hidden></div>
+                    </div>
+                  </div>
+                  <div class="f">
+                    <label for="aDesc">Deskripsi</label>
+                    <input id="aDesc" placeholder="Aplikasi stok gudang">
+                  </div>
+                  <div class="frow">
+                    <div class="f">
+                      <label for="aAuthor">Author</label>
+                      <input id="aAuthor" value="Ghif">
+                    </div>
+                    <div class="f">
+                      <label for="aVersion">Versi</label>
+                      <input id="aVersion" value="0.1.0">
+                      <div class="ferr" id="eVersion" hidden></div>
+                    </div>
+                  </div>
+                  <div class="f">
+                    <label for="aTags">Tag</label>
+                    <input id="aTags" placeholder="sekolah, internal">
+                    <div class="help">Pisahkan dengan koma. Boleh kosong.</div>
+                  </div>
+                </div>
+
+                <div class="fcard">
+                  <h2>Runtime</h2>
+                  <div class="frow">
+                    <div class="f">
+                      <label for="aRuntime">Tipe runtime</label>
+                      <select id="aRuntime">
+                        <option value="node">Node.js</option>
+                        <option value="python">Python</option>
+                        <option value="static">Static</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                    </div>
+                    <div class="f">
+                      <label for="aEntry">Entry <span class="req">wajib</span></label>
+                      <input id="aEntry" value="index.js" spellcheck="false">
+                      <div class="ferr" id="eEntry" hidden></div>
+                    </div>
+                  </div>
+                  <div class="frow">
+                    <div class="f">
+                      <label for="aCwd">Working directory</label>
+                      <input id="aCwd" value="." spellcheck="false">
+                      <div class="ferr" id="eCwd" hidden></div>
+                    </div>
+                    <div class="f">
+                      <label for="aPort">Port <span class="req">wajib</span></label>
+                      <input id="aPort" type="number" min="1" max="65535" value="3003" inputmode="numeric">
+                      <div class="ferr" id="ePort" hidden></div>
+                    </div>
+                  </div>
+                  <div class="f">
+                    <label>Environment</label>
+                    <div id="envRows"></div>
+                    <button class="btn" type="button" id="addEnv">Tambah env</button>
+                    <div class="help">Hanya huruf besar, angka, dan garis bawah. Contoh: NODE_ENV.</div>
+                    <div class="ferr" id="eEnv" hidden></div>
+                  </div>
+                </div>
+
+                <div class="fcard">
+                  <h2>Preview dan log</h2>
+                  <div class="frow">
+                    <div class="f">
+                      <label for="aPreview">URL preview</label>
+                      <input id="aPreview" value="http://127.0.0.1:3003" spellcheck="false">
+                      <div class="ferr" id="ePreview" hidden></div>
+                    </div>
+                    <div class="f">
+                      <label for="aHealth">Healthcheck</label>
+                      <input id="aHealth" value="/" spellcheck="false">
+                      <div class="ferr" id="eHealth" hidden></div>
+                    </div>
+                  </div>
+                  <div class="frow">
+                    <div class="f">
+                      <label for="aLogDir">Folder log</label>
+                      <input id="aLogDir" value="logs" spellcheck="false">
+                      <div class="ferr" id="eLogDir" hidden></div>
+                    </div>
+                    <div class="f">
+                      <label for="aLogPattern">Pola log</label>
+                      <input id="aLogPattern" value="*.log" spellcheck="false">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="fcard">
+                  <h2>Dependensi</h2>
+                  <div class="depgrid" id="depList">
+                    <label class="dep"><input type="checkbox" value="absen-app"> absen-app</label>
+                    <label class="dep"><input type="checkbox" value="kasir-api"> kasir-api</label>
+                    <label class="dep"><input type="checkbox" value="db-main"> db-main</label>
+                    <label class="dep"><input type="checkbox" value="wa-bot"> wa-bot</label>
+                    <label class="dep"><input type="checkbox" value="web-profil"> web-profil</label>
+                  </div>
+                  <div class="help">App baru dinyalakan setelah dependensi berjalan. Boleh kosong.</div>
+                </div>
+
+                <div class="formfoot">
+                  <button class="btn" type="button" data-view="overview">Batal</button>
+                  <button class="btn primary" type="submit" id="createApp">Buat app</button>
+                </div>
+              </form>
+
+              <aside class="side">
+                <div class="fcard">
+                  <h2>Yang akan dibuat</h2>
+                  <div class="kv">
+                    <span>Folder</span><code id="sPath">/root/apps/&lt;slug&gt;/</code>
+                    <span>Manifest</span><code>manifest.json</code>
+                    <span>Tmux</span><code id="sTmux">portal-&lt;slug&gt;</code>
+                    <span>Port</span><code id="sPort">3003</code>
+                    <span>Status</span><span class="role-tag" id="sStatus">berhenti</span>
+                  </div>
+                  <div class="note">Folder dan manifest dibuat sekali. Setelah itu panel hanya membaca dan mengirim sinyal.</div>
+                </div>
+                <details class="fcard manifest" id="manifestBox">
+                  <summary>Manifest</summary>
+                  <pre id="manifestPreview" tabindex="0" aria-label="Pratinjau manifest">{}</pre>
+                  <button class="btn" type="button" id="copyManifest">Salin manifest</button>
+                </details>
+              </aside>
+            </div>
+          </div>
+
+          <div id="appDone" aria-live="polite" hidden>
+            <div class="fcard donecard">
+              <div class="donehead">
+                <span class="dot off" aria-hidden="true"></span>
+                <div>
+                  <h2>App dibuat</h2>
+                  <p class="donep"><b id="doneName">Stok App</b> terdaftar dan belum dijalankan. Start dari kartu di overview.</p>
+                </div>
+              </div>
+              <div class="kv">
+                <span>Slug</span><code id="doneSlug">stok-app</code>
+                <span>Folder</span><code id="donePath">/root/apps/stok-app/</code>
+                <span>Tmux</span><code id="doneTmux">portal-stok-app</code>
+                <span>Port</span><code id="donePort">3003</code>
+              </div>
+              <pre id="doneManifest" tabindex="0" aria-label="Manifest app yang dibuat">{}</pre>
+              <div class="formfoot">
+                <button class="btn primary" data-view="overview">Buka overview</button>
+                <button class="btn" id="doneConsole">Buka konsol</button>
+                <button class="btn" id="copyDone">Salin manifest</button>
+                <button class="btn" id="newAgain">Buat app lain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ STATES ============ -->
+<section class="screen" id="s-states">
+  <header class="topbar">
+    <span class="wordmark">portal</span>
+    <span class="host">State dan edge case</span>
+    <div class="grow"></div>
+    <button class="btn" data-view="overview">Kembali ke panel</button>
+  </header>
+
+  <div class="page">
+    <div class="pagehead">
+      <div>
+        <h1>State</h1>
+        <p>Pratinjau komponen, bukan kontrol aktif. Setiap layar wajib punya versi ini.</p>
+      </div>
+    </div>
+
+    <div class="stategrid">
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t">Belum ada app</div>
+            <div class="d">Folder di /root/apps belum punya manifest.json.</div>
+            <span class="fake pri" aria-hidden="true">Buat app pertama</span>
+          </div>
+        </div>
+        <div class="cap">Kosong, apps <span class="tag">M1</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t">Tidak ada log di rentang ini</div>
+            <div class="d">Perluas rentang waktu atau hapus filter level.</div>
+            <span class="fake" aria-hidden="true">Reset filter</span>
+          </div>
+        </div>
+        <div class="cap">Kosong, logs <span class="tag">M4</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div class="skel" aria-hidden="true"><i></i><i></i><i></i><i style="width:40%"></i></div>
+        </div>
+        <div class="cap">Memuat, skeleton <span class="tag">global</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t" style="color:var(--crit)">Panel gagal memuat data</div>
+            <div class="d">SQLite terkunci proses lain. Data terakhir 12:05.</div>
+            <span class="fake" aria-hidden="true">Coba lagi</span>
+          </div>
+        </div>
+        <div class="cap">Gagal, 500 <span class="tag">M0</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t" style="color:var(--accent)">Panel tidak terjangkau</div>
+            <div class="d">Koneksi ke pixel-7 terputus 2 menit lalu. Mencoba ulang.</div>
+            <span class="fake" aria-hidden="true">Sambung ulang</span>
+          </div>
+        </div>
+        <div class="cap">Offline <span class="tag">WS</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t">Viewer tidak punya akses konsol</div>
+            <div class="d">Minta admin menaikkan role kamu ke operator.</div>
+          </div>
+        </div>
+        <div class="cap">Terlarang, 403 <span class="tag">M9</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t">Halaman tidak ditemukan</div>
+            <div class="d">Cek alamat atau kembali ke overview.</div>
+            <span class="fake" aria-hidden="true">Ke overview</span>
+          </div>
+        </div>
+        <div class="cap">Tidak ada, 404 <span class="tag">global</span></div>
+      </div>
+
+      <div class="state">
+        <div class="view">
+          <div>
+            <div class="t" style="color:var(--accent)">Sesi berakhir</div>
+            <div class="d">Kamu diam 30 menit. Masuk lagi untuk melanjutkan.</div>
+            <span class="fake pri" aria-hidden="true">Masuk lagi</span>
+          </div>
+        </div>
+        <div class="cap">Sesi habis <span class="tag">M9</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONSOLE ============ -->
+<div class="scrim" id="scrim"></div>
+<aside class="console" id="console" role="dialog" aria-modal="true" aria-labelledby="consoleTitle" aria-hidden="true">
+  <div class="chead">
+    <span class="nm" id="consoleTitle">absen-app</span>
+    <span class="st" id="consoleStatus"><span class="dot" aria-hidden="true"></span>jalan</span>
+    <button class="close" id="consoleClose" aria-label="Tutup konsol">✕</button>
+  </div>
+  <div class="ctools">
+    <button class="btn" id="stopBtn">Hentikan</button>
+    <button class="btn" id="sigintBtn">Kirim Ctrl+C</button>
+    <button class="btn quiet" id="clearBtn">Bersihkan</button>
+  </div>
+  <div class="term" id="term" tabindex="0" aria-label="Keluaran konsol">
+    <div class="l"><span class="p">ghif@pixel-7</span>:<span class="d">~/apps/absen-app</span>$ npm run start</div>
+    <div class="l"><span class="d">&gt; absen-app@1.2.0 start</span></div>
+    <div class="l"><span class="d">&gt; node index.js</span></div>
+    <div class="l"><span class="ts">12:04:18</span> <span class="ok">ok</span> listening on :3001</div>
+    <div class="l"><span class="ts">12:04:22</span> GET /api/kelas <span class="ok">200</span> <span class="d">14ms</span></div>
+    <div class="l"><span class="ts">12:04:23</span> POST /api/absen <span class="ok">201</span> <span class="d">32ms</span></div>
+    <div class="l"><span class="ts">12:05:02</span> <span class="w">warn</span> db pool 8/10</div>
+    <div class="l"><span class="ts">12:05:19</span> <span class="e">error</span> koneksi DB timeout 5000ms, percobaan 1 dari 3</div>
+    <div class="l"><span class="ts">12:05:24</span> <span class="ok">ok</span> DB tersambung kembali</div>
+  </div>
+  <div class="cin">
+    <span class="p" aria-hidden="true">$</span>
+    <input id="cin" aria-label="Perintah konsol" placeholder="ketik perintah, Enter untuk menjalankan" autocomplete="off">
+  </div>
+</aside>
+
+<!-- ============ MODAL ============ -->
+<div class="scrim" id="modalScrim"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="h" id="modalTitle">Nonaktifkan pengguna?</div>
+  <div class="b">
+    <span id="modalBody">Akun tidak bisa login lagi dan semua sesi aktifnya dicabut. Audit trail tetap tersimpan.</span>
+    <div class="target">
+      <div class="avatar" id="mInit" aria-hidden="true">SA</div>
+      <div><div class="nm" id="mName">Sinta Ayu</div><div class="em" id="mMeta">operator, sinta@portal.local</div></div>
+    </div>
+  </div>
+  <div class="f">
+    <button class="btn" id="mCancel">Batal</button>
+    <button class="btn danger" id="mOk">Nonaktifkan</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"><span aria-hidden="true">ok</span><span id="toastMsg">Akun dibuat</span></div>
+
+<!-- ============ HARNESS ============ -->
+<div class="harness">
+  <span class="demo">data contoh</span>
+  <button data-nav="overview" aria-current="true">Overview</button>
+  <button data-nav="users">Pengguna</button>
+  <button data-nav="new">Buat pengguna</button>
+  <button data-nav="login">Login</button>
+  <button data-nav="states">State</button>
+</div>
+
+<script>
+  var viewNames = ['overview', 'users', 'new', 'new-app'];
+  var lastFocus = null;
+
+  function show(name) {
+    var inShell = viewNames.indexOf(name) > -1;
+    document.getElementById('s-shell').classList.toggle('on', inShell);
+    document.getElementById('s-login').classList.toggle('on', name === 'login');
+    document.getElementById('s-states').classList.toggle('on', name === 'states');
+    if (inShell) {
+      document.querySelectorAll('.view').forEach(function (v) {
+        v.style.display = (v.id === 'v-' + name) ? 'block' : 'none';
+      });
+      document.querySelectorAll('.navitem[data-view]').forEach(function (n) {
+        if (n.dataset.view === name) n.setAttribute('aria-current', 'page');
+        else n.removeAttribute('aria-current');
+      });
+    }
+    document.querySelectorAll('.harness button').forEach(function (b) {
+      b.setAttribute('aria-current', b.dataset.nav === name ? 'true' : 'false');
+    });
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+    window.scrollTo(0, 0);
+    closeRail();
+  }
+
+  document.querySelectorAll('[data-nav]').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.dataset.nav); });
+  });
+  document.querySelectorAll('[data-view]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.view === 'new-app' && !byId('appDone').hidden) resetAppForm();
+      show(b.dataset.view);
+    });
+  });
+
+  var toast = document.getElementById('toast'), toastTimer;
+  function say(msg) {
+    document.getElementById('toastMsg').textContent = msg;
+    toast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('on'); }, 2800);
+  }
+
+  /* rail drawer */
+  var rail = document.getElementById('rail'), burger = document.getElementById('burger');
+  function closeRail() { rail.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); }
+  burger.addEventListener('click', function () {
+    var open = rail.classList.toggle('open');
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  /* search apps */
+  document.getElementById('appSearch').addEventListener('input', function () {
+    var q = this.value.toLowerCase().trim();
+    document.querySelectorAll('#apps .app, #appList .applink').forEach(function (a) {
+      var key = a.dataset.name || a.dataset.app || '';
+      a.style.display = (!q || key.indexOf(q) > -1) ? '' : 'none';
+    });
+  });
+
+  /* login */
+  var loginForm = document.getElementById('loginForm');
+  var loginErr = document.getElementById('loginErr');
+  var loginBtn = document.getElementById('loginBtn');
+
+  loginForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    loginErr.classList.remove('on');
+    var pw = document.getElementById('lp').value.trim();
+    if (!pw) {
+      document.getElementById('errTitle').textContent = 'Password wajib diisi';
+      document.getElementById('errMsg').textContent = 'Isi password untuk melanjutkan.';
+      loginErr.classList.add('on');
+      document.getElementById('lp').focus();
+      return;
+    }
+    loginBtn.disabled = true;
+    loginBtn.innerHTML = '<span class="spin" aria-hidden="true"></span> Memeriksa';
+    setTimeout(function () {
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Masuk';
+      if (pw === 'salah') {
+        document.getElementById('errTitle').textContent = 'Password salah';
+        document.getElementById('errMsg').textContent = 'Sisa 3 percobaan sebelum jeda 60 detik.';
+        loginErr.classList.add('on');
+      } else {
+        show('overview');
+        say('Masuk sebagai ghif, admin');
+      }
+    }, 700);
+  });
+
+  document.getElementById('logout').addEventListener('click', function () {
+    show('login');
+    document.getElementById('lp').value = '';
+  });
+
+  /* users filter */
+  var rows = function () {
+    return Array.prototype.slice.call(document.querySelectorAll('#urows tr[data-role]'));
+  };
+  var roleFilter = 'all';
+  var uq = document.getElementById('uq');
+  var emptyRow = document.querySelector('.empty-row');
+
+  function applyFilter() {
+    var shown = 0;
+    var q = uq.value.toLowerCase().trim();
+    rows().forEach(function (r) {
+      var okRole = roleFilter === 'all' || r.dataset.role === roleFilter;
+      var okQ = !q || r.dataset.name.indexOf(q) > -1;
+      var vis = okRole && okQ;
+      r.style.display = vis ? '' : 'none';
+      if (vis) shown++;
+    });
+    emptyRow.hidden = shown !== 0;
+  }
+
+  function updateSummary() {
+    var all = rows();
+    var active = all.filter(function (r) { return r.dataset.active === '1'; }).length;
+    document.getElementById('userSummary').textContent =
+      all.length + ' akun, ' + active + ' aktif, ' + (all.length - active) + ' nonaktif';
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function actionHtml(name, init, active) {
+    var icon = '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>';
+    if (active) {
+      return '<button class="btn danger" data-off="' + esc(name) + '" data-init="' + esc(init) +
+        '" aria-label="Nonaktifkan ' + esc(name) + '">' + icon + '<span class="lbl">Nonaktifkan</span></button>';
+    }
+    return '<button class="btn" data-on="' + esc(name) + '" data-init="' + esc(init) +
+      '" aria-label="Aktifkan ' + esc(name) + '">' + icon + '<span class="lbl">Aktifkan</span></button>';
+  }
+
+  document.querySelectorAll('.chip[data-role]').forEach(function (c) {
+    c.addEventListener('click', function () {
+      document.querySelectorAll('.chip[data-role]').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+      c.setAttribute('aria-pressed', 'true');
+      roleFilter = c.dataset.role;
+      applyFilter();
+    });
+  });
+  uq.addEventListener('input', applyFilter);
+
+  /* modal */
+  var modal = document.getElementById('modal'), modalScrim = document.getElementById('modalScrim');
+  var pending = null, pendingTrigger = null, modalMode = 'off';
+
+  function openModal(btn) {
+    var tr = btn.closest('tr');
+    var activating = btn.hasAttribute('data-on');
+    var name = tr.dataset.person || btn.dataset.off || btn.dataset.on;
+    var roleEl = tr.querySelector('.role-tag');
+    var emEl = tr.querySelector('.em');
+    pending = btn;
+    pendingTrigger = btn;
+    modalMode = activating ? 'on' : 'off';
+    document.getElementById('mName').textContent = name;
+    document.getElementById('mInit').textContent = tr.dataset.init || btn.dataset.init;
+    document.getElementById('mMeta').textContent =
+      (roleEl ? roleEl.textContent : '') + ', ' + (emEl ? emEl.textContent : '');
+    document.getElementById('modalTitle').textContent = activating ? 'Aktifkan pengguna?' : 'Nonaktifkan pengguna?';
+    document.getElementById('modalBody').textContent = activating
+      ? 'Akun bisa login lagi dengan password yang sama. Sesi lama tetap dicabut.'
+      : 'Akun tidak bisa login lagi dan semua sesi aktifnya dicabut. Audit trail tetap tersimpan.';
+    var ok = document.getElementById('mOk');
+    ok.textContent = activating ? 'Aktifkan' : 'Nonaktifkan';
+    ok.className = activating ? 'btn primary' : 'btn danger';
+    modal.classList.add('on');
+    modalScrim.classList.add('on');
+    document.getElementById('mCancel').focus();
+  }
+  function closeModal() {
+    modal.classList.remove('on');
+    modalScrim.classList.remove('on');
+    if (pendingTrigger) pendingTrigger.focus();
+    pending = null;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-off],[data-on]');
+    if (b) openModal(b);
+  });
+  document.getElementById('mCancel').addEventListener('click', closeModal);
+  modalScrim.addEventListener('click', closeModal);
+  document.getElementById('mOk').addEventListener('click', function () {
+    if (pending) {
+      var tr = pending.closest('tr');
+      var activate = modalMode === 'on';
+      tr.dataset.active = activate ? '1' : '0';
+      tr.querySelector('.state-cell').innerHTML = activate
+        ? '<span class="dot" aria-hidden="true"></span>aktif'
+        : '<span class="dot off" aria-hidden="true"></span>nonaktif';
+      var cell = tr.querySelector('.ta-r');
+      cell.innerHTML = actionHtml(tr.dataset.person, tr.dataset.init, activate);
+      pendingTrigger = cell.querySelector('button');
+      updateSummary();
+      say(tr.dataset.person + (activate ? ' diaktifkan' : ' dinonaktifkan, sesi dicabut'));
+    }
+    closeModal();
+  });
+
+  /* console */
+  var panel = document.getElementById('console');
+  var scrim = document.getElementById('scrim');
+  var term = document.getElementById('term');
+  var currentApp = 'absen-app';
+  var running = true;
+  var defaultTerm = term.innerHTML;
+
+  function setStatus(text, cls) {
+    document.getElementById('consoleStatus').innerHTML =
+      '<span class="dot ' + (cls || '') + '" aria-hidden="true"></span>' + text;
+  }
+
+  function openConsole(slug) {
+    currentApp = slug;
+    lastFocus = document.activeElement;
+    document.getElementById('consoleTitle').textContent = slug;
+    var meta = newApps[slug];
+    if (meta) {
+      running = meta.status === 'running';
+      setStatus(running ? 'jalan' : 'berhenti', running ? '' : 'off');
+      term.innerHTML = running
+        ? '<div class="l"><span class="p">$</span> npm run start</div>' +
+          '<div class="l"><span class="ts">' + now() + '</span> <span class="ok">ok</span> listening on :' + meta.port + '</div>'
+        : '<div class="l"><span class="d">App belum dijalankan. Tekan Nyalakan untuk memulai.</span></div>';
+      document.getElementById('cin').disabled = !running;
+    } else {
+      term.innerHTML = defaultTerm;
+      document.getElementById('cin').disabled = false;
+      setStatus(slug === 'web-profil' ? 'gagal' : (slug === 'wa-bot' ? 'berhenti' : 'jalan'),
+        slug === 'web-profil' ? 'crit' : (slug === 'wa-bot' ? 'off' : ''));
+      running = slug !== 'wa-bot' && slug !== 'web-profil';
+    }
+    document.getElementById('stopBtn').textContent = running ? 'Hentikan' : 'Nyalakan';
+    panel.classList.add('on');
+    panel.setAttribute('aria-hidden', 'false');
+    scrim.classList.add('on');
+    document.getElementById('consoleClose').focus();
+  }
+  function closeConsole() {
+    panel.classList.remove('on');
+    panel.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('on');
+    if (lastFocus) lastFocus.focus();
+  }
+  document.querySelectorAll('[data-open]').forEach(function (b) {
+    b.addEventListener('click', function () { openConsole(b.dataset.open); });
+  });
+  document.querySelectorAll('.applink').forEach(function (b) {
+    b.addEventListener('click', function () { openConsole(b.dataset.app); });
+  });
+  document.getElementById('consoleClose').addEventListener('click', closeConsole);
+  scrim.addEventListener('click', closeConsole);
+
+  function line(html) {
+    var d = document.createElement('div');
+    d.className = 'l';
+    d.innerHTML = html;
+    term.appendChild(d);
+    term.scrollTop = term.scrollHeight;
+  }
+  function now() { return new Date().toTimeString().slice(0, 8); }
+
+  document.getElementById('stopBtn').addEventListener('click', function () {
+    var meta = newApps[currentApp];
+    if (running) {
+      line('<span class="p">^C</span>');
+      line('<span class="ts">' + now() + '</span> <span class="w">SIGINT</span> diterima, menutup koneksi');
+      line('<span class="ts">' + now() + '</span> <span class="d">exit 130</span>');
+      setStatus('berhenti', 'off');
+      this.textContent = 'Nyalakan';
+      running = false;
+      if (meta) {
+        meta.status = 'stopped';
+        updateAppStatus(currentApp, 'stopped');
+        document.getElementById('cin').disabled = true;
+      }
+    } else {
+      line('<span class="p">$</span> npm run start');
+      line('<span class="ts">' + now() + '</span> <span class="ok">ok</span> listening on :' + (meta ? meta.port : 3001));
+      setStatus('jalan', '');
+      this.textContent = 'Hentikan';
+      running = true;
+      if (meta) {
+        meta.status = 'running';
+        updateAppStatus(currentApp, 'running');
+        document.getElementById('cin').disabled = false;
+      }
+    }
+  });
+
+  document.getElementById('sigintBtn').addEventListener('click', function () {
+    line('<span class="p">^C</span>');
+    line('<span class="ts">' + now() + '</span> <span class="w">SIGINT</span> dikirim ke process group');
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    term.innerHTML = '<div class="l"><span class="d">layar dibersihkan ' + now() + '</span></div>';
+  });
+
+  document.getElementById('cin').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var v = this.value.trim();
+    if (!v) return;
+    line('<span class="p">$</span> ' + v.replace(/[<>&]/g, function (c) {
+      return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c];
+    }));
+    if (v.indexOf('rm -rf') === 0) {
+      line('<span class="e">ditolak</span> perintah merusak butuh konfirmasi di luar konsol');
+    }
+    this.value = '';
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (modal.classList.contains('on')) { closeModal(); return; }
+    if (panel.classList.contains('on')) closeConsole();
+    closeRail();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || !modal.classList.contains('on')) return;
+    var f = modal.querySelectorAll('button');
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  /* new user */
+  var perms = {
+    admin: [['Lihat overview dan statistik', 1], ['Lihat log', 1], ['Buka konsol', 1], ['Nyalakan dan hentikan app', 1], ['Deploy dan rollback', 1], ['Buat dan hapus app', 1], ['Kelola pengguna', 1], ['Ubah pengaturan sistem', 1]],
+    operator: [['Lihat overview dan statistik', 1], ['Lihat log', 1], ['Buka konsol', 1], ['Nyalakan dan hentikan app', 1], ['Deploy dan rollback', 1], ['Buat dan hapus app', 0], ['Kelola pengguna', 0], ['Ubah pengaturan sistem', 0]],
+    viewer: [['Lihat overview dan statistik', 1], ['Lihat log', 1], ['Buka konsol', 0], ['Nyalakan dan hentikan app', 0], ['Deploy dan rollback', 0], ['Buat dan hapus app', 0], ['Kelola pengguna', 0], ['Ubah pengaturan sistem', 0]]
+  };
+
+  function renderPerms(role) {
+    var box = document.getElementById('permList');
+    box.innerHTML = '';
+    perms[role].forEach(function (p) {
+      var d = document.createElement('div');
+      d.className = 'pitem' + (p[1] ? '' : ' no');
+      d.innerHTML = '<span class="mark" aria-hidden="true">' + (p[1] ? '✓' : '✕') + '</span>' + p[0];
+      box.appendChild(d);
+    });
+    document.getElementById('roleLabel').textContent = role;
+  }
+
+  document.querySelectorAll('.roleopt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      document.querySelectorAll('.roleopt').forEach(function (x) { x.classList.remove('on'); });
+      o.classList.add('on');
+      o.querySelector('input').checked = true;
+      renderPerms(o.dataset.role);
+    });
+  });
+  renderPerms('operator');
+
+  var forceChg = document.getElementById('forceChg');
+  function toggleForce() {
+    var on = forceChg.getAttribute('aria-checked') === 'true';
+    forceChg.setAttribute('aria-checked', on ? 'false' : 'true');
+  }
+  forceChg.addEventListener('click', toggleForce);
+  forceChg.addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleForce(); }
+  });
+
+  document.getElementById('genPass').addEventListener('click', function () {
+    var chars = 'abcdefghjkmnpqrstuvwxyz23456789', out = 'portal-';
+    for (var i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    document.getElementById('nPass').value = out;
+    say('Password baru dibuat');
+  });
+
+  ['nName', 'nUser'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      document.getElementById('auditName').textContent = document.getElementById('nUser').value || 'tanpa nama';
+    });
+  });
+
+  document.getElementById('saveUser').addEventListener('click', function () {
+    var name = document.getElementById('nName').value.trim() || 'Tanpa nama';
+    var user = document.getElementById('nUser').value.trim() || 'pengguna';
+    var email = document.getElementById('nEmail').value.trim() || user + '@portal.local';
+    var role = document.querySelector('.roleopt.on').dataset.role;
+    var initials = name.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
+
+    var tr = document.createElement('tr');
+    tr.dataset.role = role;
+    tr.dataset.name = (name + ' ' + email).toLowerCase();
+    tr.dataset.person = name;
+    tr.dataset.init = initials;
+    tr.dataset.active = '1';
+    tr.innerHTML =
+      '<td><div class="who-cell"><div class="avatar" aria-hidden="true">' + esc(initials) + '</div>' +
+      '<div><div class="nm">' + esc(name) + '</div><div class="em">' + esc(email) + '</div></div></div></td>' +
+      '<td><span class="role-tag ' + role + '">' + role + '</span></td>' +
+      '<td><span class="state-cell"><span class="dot" aria-hidden="true"></span>aktif</span></td>' +
+      '<td>baru</td>' +
+      '<td class="ta-r">' + actionHtml(name, initials, true) + '</td>';
+    document.getElementById('urows').insertBefore(tr, emptyRow);
+
+    applyFilter();
+    updateSummary();
+    show('users');
+    say('Akun ' + user + ' dibuat, password wajib diganti');
+  });
+
+  /* buat app */
+  var newApps = {};
+  var usedSlugs = ['absen-app', 'kasir-api', 'db-main', 'wa-bot', 'web-profil'];
+  var usedPorts = [3001, 3002, 5432, 8081];
+  var portOwners = { 3001: 'absen-app', 3002: 'kasir-api', 5432: 'db-main', 8081: 'web-profil' };
+  var lastCreated = null;
+
+  function byId(id) { return document.getElementById(id); }
+
+  function badPath(p) {
+    return /^[\/\\]/.test(p) || /\\/.test(p) || p.split('/').indexOf('..') > -1;
+  }
+
+  function buildManifest() {
+    var env = {};
+    document.querySelectorAll('#envRows .envrow').forEach(function (row) {
+      var k = row.querySelector('.ek').value.trim();
+      var v = row.querySelector('.ev').value;
+      if (k) env[k] = v;
+    });
+    var deps = [];
+    document.querySelectorAll('#depList input:checked').forEach(function (c) { deps.push(c.value); });
+    var tags = byId('aTags').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    return {
+      schema: 1,
+      slug: byId('aSlug').value.trim(),
+      name: byId('aName').value.trim(),
+      description: byId('aDesc').value.trim(),
+      author: byId('aAuthor').value.trim(),
+      version: byId('aVersion').value.trim(),
+      runtime: {
+        type: byId('aRuntime').value,
+        entry: byId('aEntry').value.trim(),
+        cwd: byId('aCwd').value.trim() || '.',
+        env: env
+      },
+      port: Number(byId('aPort').value) || 0,
+      preview: {
+        url: byId('aPreview').value.trim(),
+        healthcheck: byId('aHealth').value.trim() || '/'
+      },
+      logs: {
+        dir: byId('aLogDir').value.trim() || 'logs',
+        pattern: byId('aLogPattern').value.trim() || '*.log'
+      },
+      depends_on: deps,
+      tags: tags
+    };
+  }
+
+  function renderAppSummary() {
+    var slug = byId('aSlug').value.trim();
+    byId('sPath').textContent = '/root/apps/' + (slug || '<slug>') + '/';
+    byId('sTmux').textContent = 'portal-' + (slug || '<slug>');
+    byId('sPort').textContent = byId('aPort').value || '-';
+    byId('manifestPreview').textContent = JSON.stringify(buildManifest(), null, 2);
+  }
+
+  function makeEnvRow(key, value) {
+    var row = document.createElement('div');
+    row.className = 'envrow';
+    row.innerHTML =
+      '<input class="ek" placeholder="KEY" aria-label="Nama environment" spellcheck="false">' +
+      '<input class="ev" placeholder="value" aria-label="Nilai environment">' +
+      '<button class="btn" type="button" aria-label="Hapus environment">✕</button>';
+    row.querySelector('.ek').value = key || '';
+    row.querySelector('.ev').value = value || '';
+    row.querySelector('button').addEventListener('click', function () {
+      row.remove();
+      renderAppSummary();
+    });
+    row.querySelectorAll('input').forEach(function (i) {
+      i.addEventListener('input', function () {
+        i.classList.remove('invalid');
+        renderAppSummary();
+      });
+    });
+    byId('envRows').appendChild(row);
+    return row;
+  }
+
+  function setFieldError(field, msg) {
+    var e = byId('e' + field), input = byId('a' + field);
+    if (!e) return;
+    if (msg) {
+      e.textContent = msg;
+      e.hidden = false;
+      if (input) { input.classList.add('invalid'); input.setAttribute('aria-invalid', 'true'); }
+    } else {
+      e.hidden = true;
+      e.textContent = '';
+      if (input) { input.classList.remove('invalid'); input.removeAttribute('aria-invalid'); }
+    }
+  }
+
+  function clearAppErrors() {
+    ['Slug', 'Name', 'Version', 'Entry', 'Cwd', 'Port', 'Env', 'Preview', 'Health', 'LogDir'].forEach(function (f) {
+      setFieldError(f, '');
+    });
+    document.querySelectorAll('#envRows .ek.invalid').forEach(function (i) { i.classList.remove('invalid'); });
+  }
+
+  function validateApp() {
+    var errs = [];
+    var slug = byId('aSlug').value.trim();
+    var name = byId('aName').value.trim();
+    var version = byId('aVersion').value.trim();
+    var entry = byId('aEntry').value.trim();
+    var cwd = byId('aCwd').value.trim();
+    var portRaw = byId('aPort').value.trim();
+    var port = Number(portRaw);
+    var preview = byId('aPreview').value.trim();
+    var health = byId('aHealth').value.trim();
+    var logDir = byId('aLogDir').value.trim();
+
+    if (!slug) errs.push({ field: 'Slug', focus: 'aSlug', msg: 'Slug wajib diisi.' });
+    else if (!/^[a-z0-9][a-z0-9-]{1,31}$/.test(slug)) errs.push({ field: 'Slug', focus: 'aSlug', msg: 'Slug hanya huruf kecil, angka, dan tanda hubung, 2 sampai 32 karakter.' });
+    else if (['panel', 'api', 'ws', 'admin', 'login', 'logout'].indexOf(slug) > -1) errs.push({ field: 'Slug', focus: 'aSlug', msg: 'Slug ' + slug + ' dipakai panel.' });
+    else if (usedSlugs.indexOf(slug) > -1) errs.push({ field: 'Slug', focus: 'aSlug', msg: 'Slug ' + slug + ' sudah dipakai.' });
+
+    if (!name) errs.push({ field: 'Name', focus: 'aName', msg: 'Nama app wajib diisi.' });
+    else if (name.length > 60) errs.push({ field: 'Name', focus: 'aName', msg: 'Nama app maksimal 60 karakter.' });
+
+    if (!/^\d+\.\d+\.\d+$/.test(version)) errs.push({ field: 'Version', focus: 'aVersion', msg: 'Versi harus format angka.angka.angka, contoh 0.1.0.' });
+
+    if (!entry) errs.push({ field: 'Entry', focus: 'aEntry', msg: 'Entry wajib diisi.' });
+    else if (entry === '.' || badPath(entry)) errs.push({ field: 'Entry', focus: 'aEntry', msg: 'Entry harus path relatif di dalam folder app, tanpa .. dan tanpa garis miring di depan.' });
+
+    if (cwd && cwd !== '.' && badPath(cwd)) errs.push({ field: 'Cwd', focus: 'aCwd', msg: 'Working directory harus relatif, tanpa .. dan tanpa garis miring di depan.' });
+
+    if (!/^\d+$/.test(portRaw) || port < 1 || port > 65535) errs.push({ field: 'Port', focus: 'aPort', msg: 'Port harus angka 1 sampai 65535.' });
+    else if (portOwners[port]) errs.push({ field: 'Port', focus: 'aPort', msg: 'Port ' + port + ' sudah dipakai ' + portOwners[port] + '.' });
+
+    var envKeys = {};
+    var envBad = false;
+    document.querySelectorAll('#envRows .envrow').forEach(function (row) {
+      var k = row.querySelector('.ek');
+      var key = k.value.trim();
+      var val = row.querySelector('.ev').value;
+      if (!key && !val) return;
+      if (!key) { envBad = true; k.classList.add('invalid'); }
+      else if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) { envBad = true; k.classList.add('invalid'); }
+      else if (envKeys[key]) { envBad = true; k.classList.add('invalid'); }
+      else envKeys[key] = true;
+    });
+    if (envBad) errs.push({ field: 'Env', focus: 'addEnv', msg: 'Nama env harus huruf besar, angka, atau garis bawah, dan tidak boleh dobel.' });
+
+    if (preview && !/^https?:\/\/\S+$/.test(preview)) errs.push({ field: 'Preview', focus: 'aPreview', msg: 'URL preview harus diawali http:// atau https://.' });
+    if (health && health.charAt(0) !== '/') errs.push({ field: 'Health', focus: 'aHealth', msg: 'Healthcheck harus diawali /.' });
+    if (logDir && badPath(logDir)) errs.push({ field: 'LogDir', focus: 'aLogDir', msg: 'Folder log harus relatif, tanpa .. dan tanpa garis miring di depan.' });
+
+    return errs;
+  }
+
+  function showAppAlert(errs) {
+    var box = byId('appFormErr');
+    box.innerHTML = '<b>' + errs.length + ' isian perlu diperbaiki.</b><ul>' +
+      errs.map(function (e) { return '<li>' + esc(e.msg) + '</li>'; }).join('') + '</ul>';
+    box.hidden = false;
+  }
+
+  function updateAppSummary() {
+    var cards = document.querySelectorAll('#apps .app');
+    var total = cards.length, run = 0, stop = 0, fail = 0;
+    cards.forEach(function (c) {
+      var dot = c.querySelector('.dot');
+      if (!dot) return;
+      if (dot.classList.contains('crit')) fail++;
+      else if (dot.classList.contains('off')) stop++;
+      else run++;
+    });
+    byId('appSummary').textContent = total + ' app terdaftar, ' + run + ' jalan, ' + stop + ' berhenti, ' + fail + ' gagal';
+    byId('appCount').textContent = total;
+  }
+
+  function updateAppStatus(slug, status) {
+    var on = status === 'running';
+    document.querySelectorAll('#appList .applink[data-app="' + slug + '"] .dot, #apps .app[data-name="' + slug + '"] .dot')
+      .forEach(function (d) { d.className = on ? 'dot' : 'dot off'; });
+    var card = document.querySelector('#apps .app[data-name="' + slug + '"]');
+    if (card) {
+      card.querySelector('.st').textContent = on ? 'jalan, baru saja' : 'berhenti, baru dibuat';
+      card.querySelector('.open').textContent = on ? 'Buka konsol' : 'Buka konsol untuk menyalakan';
+    }
+    updateAppSummary();
+  }
+
+  function registerApp(m) {
+    newApps[m.slug] = { name: m.name, port: m.port, status: 'stopped' };
+    usedSlugs.push(m.slug);
+    usedPorts.push(m.port);
+    portOwners[m.port] = m.slug;
+
+    var b = document.createElement('button');
+    b.className = 'applink';
+    b.dataset.app = m.slug;
+    b.innerHTML = '<span class="dot off" aria-hidden="true"></span><span class="nm">' + esc(m.slug) +
+      '</span><span class="port">' + m.port + '</span>';
+    b.addEventListener('click', function () { openConsole(m.slug); });
+    byId('appList').appendChild(b);
+
+    var card = document.createElement('button');
+    card.className = 'app';
+    card.dataset.open = m.slug;
+    card.dataset.name = m.slug;
+    card.innerHTML =
+      '<div class="top"><span class="dot off" aria-hidden="true"></span><span class="nm">' + esc(m.slug) +
+      '</span><span class="port">' + m.port + '</span></div>' +
+      '<div class="st">berhenti, baru dibuat</div>' +
+      '<svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,20 100,20"/></svg>' +
+      '<div class="metrics"><span>cpu <b>0%</b></span><span>ram <b>0 MB</b></span></div>' +
+      '<div class="open">Buka konsol untuk menyalakan</div>';
+    card.addEventListener('click', function () { openConsole(m.slug); });
+    byId('apps').appendChild(card);
+    updateAppSummary();
+  }
+
+  function showAppDone(m) {
+    byId('appFormWrap').hidden = true;
+    var d = byId('appDone');
+    d.hidden = false;
+    byId('appCancelTop').textContent = 'Ke overview';
+    byId('doneName').textContent = m.name;
+    byId('doneSlug').textContent = m.slug;
+    byId('donePath').textContent = '/root/apps/' + m.slug + '/';
+    byId('doneTmux').textContent = 'portal-' + m.slug;
+    byId('donePort').textContent = m.port;
+    byId('doneManifest').textContent = JSON.stringify(m, null, 2);
+    d.scrollIntoView({ block: 'start' });
+    say('App ' + m.slug + ' terdaftar');
+  }
+
+  function resetAppForm() {
+    byId('appForm').reset();
+    byId('appCancelTop').textContent = 'Batal';
+    byId('envRows').innerHTML = '';
+    makeEnvRow('NODE_ENV', 'production');
+    clearAppErrors();
+    byId('appFormErr').hidden = true;
+    var next = 3003;
+    while (usedPorts.indexOf(next) > -1) next++;
+    byId('aPort').value = next;
+    byId('aPreview').value = 'http://127.0.0.1:' + next;
+    byId('appFormWrap').hidden = false;
+    byId('appDone').hidden = true;
+    renderAppSummary();
+    byId('aSlug').focus();
+  }
+
+  function selectText(el) {
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  function copyManifest(el) {
+    var text = el.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say('Manifest disalin'); }, function () {
+        selectText(el);
+        say('Teks dipilih, tekan Ctrl+C');
+      });
+    } else {
+      selectText(el);
+      say('Teks dipilih, tekan Ctrl+C');
+    }
+  }
+
+  ['aSlug', 'aName', 'aDesc', 'aAuthor', 'aVersion', 'aTags', 'aEntry', 'aCwd', 'aPort', 'aPreview', 'aHealth', 'aLogDir', 'aLogPattern'].forEach(function (id) {
+    byId(id).addEventListener('input', function () {
+      clearAppErrors();
+      renderAppSummary();
+    });
+  });
+
+  byId('aPort').addEventListener('input', function () {
+    var p = this.value.trim();
+    var prev = byId('aPreview');
+    if (prev.value === '' || /^http:\/\/127\.0\.0\.1:\d+$/.test(prev.value)) {
+      prev.value = p ? 'http://127.0.0.1:' + p : '';
+    }
+    renderAppSummary();
+  });
+
+  byId('aRuntime').addEventListener('change', function () {
+    var map = { node: 'index.js', python: 'main.py', static: 'index.html', custom: '' };
+    var entry = byId('aEntry');
+    if (!entry.value.trim() || ['index.js', 'main.py', 'index.html'].indexOf(entry.value.trim()) > -1) {
+      entry.value = map[this.value];
+    }
+    renderAppSummary();
+  });
+
+  document.querySelectorAll('#depList input').forEach(function (c) {
+    c.addEventListener('change', renderAppSummary);
+  });
+
+  byId('addEnv').addEventListener('click', function () {
+    var row = makeEnvRow('', '');
+    row.querySelector('.ek').focus();
+    renderAppSummary();
+  });
+
+  byId('appForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clearAppErrors();
+    var errs = validateApp();
+    if (errs.length) {
+      errs.forEach(function (err) { setFieldError(err.field, err.msg); });
+      showAppAlert(errs);
+      var f = byId(errs[0].focus);
+      if (f) f.focus();
+      return;
+    }
+    byId('appFormErr').hidden = true;
+    var btn = byId('createApp');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin" aria-hidden="true"></span> Membuat';
+    var m = buildManifest();
+    setTimeout(function () {
+      btn.disabled = false;
+      btn.textContent = 'Buat app';
+      lastCreated = m;
+      registerApp(m);
+      showAppDone(m);
+    }, 700);
+  });
+
+  byId('doneConsole').addEventListener('click', function () {
+    if (lastCreated) openConsole(lastCreated.slug);
+  });
+  byId('copyManifest').addEventListener('click', function () { copyManifest(byId('manifestPreview')); });
+  byId('copyDone').addEventListener('click', function () { copyManifest(byId('doneManifest')); });
+  byId('newAgain').addEventListener('click', resetAppForm);
+
+  makeEnvRow('NODE_ENV', 'production');
+  renderAppSummary();
+
+  /* boot */
+  updateSummary();
+  updateAppSummary();
+  var h = location.hash.slice(1);
+  show(viewNames.indexOf(h) > -1 || h === 'login' || h === 'states' ? h : 'overview');
+</script>
+</body>
+</html>
