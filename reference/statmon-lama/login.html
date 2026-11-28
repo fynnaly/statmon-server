@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Masuk · Statmon</title>
+<link rel="stylesheet" href="/vendor/beer.min.css">
+<link rel="stylesheet" href="/vendor/material-symbols.css">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--surface); color:var(--on-surface);
+  font-family:var(--font); font-size:15px; line-height:1.5;
+  display:flex; align-items:center; justify-content:center;
+  padding:20px calc(20px + env(safe-area-inset-right,0px))
+        calc(20px + env(safe-area-inset-bottom,0px))
+        calc(20px + env(safe-area-inset-left,0px));
+  min-height:100vh; min-height:100dvh;
+  -webkit-text-size-adjust:100%;
+}
+.material-symbols-outlined{font-size:22px;line-height:1;vertical-align:middle;user-select:none}
+.wrap{width:100%;max-width:420px}
+.brand{ text-align:center; margin-bottom:20px; }
+.brand .logo{
+  width:52px;height:52px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--primary-container); color:var(--on-primary-container); margin-bottom:10px;
+}
+.brand .logo .material-symbols-outlined{font-size:28px}
+.brand h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--on-surface)}
+.brand p{margin:4px 0 0;color:var(--on-surface-variant);font-size:13px}
+.card{
+  background:var(--surface-container); border:1px solid var(--outline-variant);
+  border-radius:28px; padding:26px 22px 22px; box-shadow:var(--elevate1);
+}
+#err{
+  display:none; margin:0 0 16px; padding:12px 14px; border-radius:12px;
+  background:var(--error-container); color:var(--on-error-container);
+  font-size:13px; word-break:break-word; border:1px solid transparent;
+  align-items:center; gap:8px;
+}
+#err.show{display:flex}
+#err .material-symbols-outlined{font-size:18px;flex-shrink:0}
+.field{
+  display:flex; align-items:center; gap:10px;
+  background:var(--surface-container-highest); color:var(--on-surface);
+  border:1px solid var(--outline-variant); border-bottom:2px solid var(--outline);
+  border-radius:12px 12px 0 0; padding:0 14px; height:56px;
+  transition:border-color .2s, background .2s;
+  margin-bottom:14px;
+}
+.field:focus-within{
+  background:var(--surface-container-high);
+  border-bottom-color:var(--primary);
+}
+.field .material-symbols-outlined{color:var(--on-surface-variant);font-size:22px;flex-shrink:0}
+.field input{
+  flex:1; min-width:0; height:100%; border:0; outline:0; background:transparent;
+  color:var(--on-surface); font-size:16px; font-family:var(--font);
+}
+.field input::placeholder{color:var(--on-surface-variant);opacity:.9}
+label.sr{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+button.filled{
+  width:100%; height:48px; border:0; border-radius:99px; cursor:pointer;
+  background:var(--primary); color:var(--on-primary); font-size:15px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:48px; box-shadow:none;
+}
+button.filled:active{transform:scale(.98)}
+button.filled[disabled]{opacity:.6;pointer-events:none}
+button.filled .material-symbols-outlined{font-size:20px}
+.foot{margin-top:16px;text-align:center;color:var(--on-surface-variant);font-size:12px;font-family:var(--font)}
+a{color:var(--primary)}
+</style>
+</head>
+<body class="dark">
+<script>/* tema: pakai simpanan index.html (statmon-theme) atau preferensi sistem */(function(){try{var t=localStorage.getItem('statmon-theme');if(t){document.body.classList.toggle('dark',t==='dark');}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches){document.body.classList.remove('dark');}}catch(e){}})();</script>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span class="material-symbols-outlined">monitoring</span></div>
+    <h1>Statmon</h1>
+    <p>HP Server Monitoring</p>
+  </div>
+  <main class="card">
+    <div id="err" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><span id="errTxt"></span></div>
+    <form id="f" autocomplete="on" novalidate>
+      <label class="sr" for="u">Username</label>
+      <div class="field">
+        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+        <input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus placeholder="Username">
+      </div>
+      <label class="sr" for="p">Password</label>
+      <div class="field">
+        <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+        <input id="p" name="password" type="password" autocomplete="current-password" required placeholder="Password">
+      </div>
+      <button id="b" class="filled" type="submit"><span class="material-symbols-outlined" aria-hidden="true">login</span>Masuk</button>
+    </form>
+    <div class="foot">akses terbatas · sesi 30 hari</div>
+  </main>
+</div>
+<script>
+(function(){
+  var f=document.getElementById('f'), e=document.getElementById('err'), et=document.getElementById('errTxt'),
+      b=document.getElementById('b'), u=document.getElementById('u'), p=document.getElementById('p');
+  function show(m){ et.textContent=m; e.classList.add('show'); e.style.display='flex'; }
+  function clear(){ e.classList.remove('show'); e.style.display='none'; et.textContent=''; }
+  try{ u.focus(); }catch(_){}
+  f.addEventListener('submit', function(ev){
+    ev.preventDefault(); clear(); b.disabled=true; b.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>Memeriksa…';
+    fetch('/api/login', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body: JSON.stringify({username:u.value.trim(), password:p.value})
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){
+        if (r.ok && d.ok){ location.replace(d.redirect || '/'); return; }
+        show(d.error || ('Login gagal (' + r.status + ')'));
+      });
+    }).catch(function(){ show('Server tidak merespons — coba lagi.'); })
+      .then(function(){ b.disabled=false; b.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">login</span>Masuk'; p.value=''; try{p.focus();}catch(_){} });
+  });
+})();
+</script>
+</body>
+</html>
