@@ -20,8 +20,14 @@ if awk -v hp="0100007F:${HEX_PORT}" '$2 == hp && $4 == "0A" { found=1 } END { ex
 fi
 
 cd "$PROJECT_DIR"
+set -a
+if [ -f .env ]; then
+  # shellcheck disable=SC1091
+  source .env
+fi
+set +a
 setsid nohup .venv/bin/uvicorn backend.main:app \
-  --host 127.0.0.1 --port "$PORT" \
+  --host "${HOST:-127.0.0.1}" --port "${PORT:-8080}" \
   >>"$LOG_FILE" 2>&1 < /dev/null &
 
 echo "Portal App start (PID $!), log: $LOG_FILE"
