@@ -32,7 +32,7 @@
 
 ## Catatan
 
-- Setup wizard sengaja belum diisi: butuh username/password dari pemilik.
-- Akses Tailscale belum dipasang. Rencana: `tailscale serve --bg --https=8444 http://127.0.0.1:8080`
-  (jangan menyentuh 443/8443/10000).
+- Setup wizard **selesai**: admin pertama `admin` dibuat lewat browser vault. Endpoint `/api/setup` sekarang `{"setup_required":false}` dan terkunci permanen. Kredensial tersimpan di vault Hermes dengan label **Portal App** (origin `http://127.0.0.1:8080`).
+- Akses Tailnet aktif: `tailscale serve --bg --https=8444 http://127.0.0.1:8080` →
+  `https://server.pardus-tint.ts.net:8444` (tailnet only, **bukan Funnel**). 443/8443/10000 tidak disentuh.
 - `ruff` gagal diunduh karena timeout jaringan; tidak dipakai untuk verifikasi di sini.
