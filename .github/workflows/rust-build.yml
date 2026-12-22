@@ -1,0 +1,90 @@
+name: Rust ARM64 Auto Build & Release
+
+on:
+  push:
+    branches:
+      - feat/backend-rust
+      - dev
+      - master
+    paths:
+      - "rust-backend/**"
+      - ".github/workflows/rust-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-aarch64-musl:
+    name: Build Rust (aarch64-unknown-linux-musl)
+    runs-on: ubuntu-24.04-arm
+    env:
+      CARGO_TERM_COLOR: always
+      CC_aarch64_unknown_linux_musl: musl-gcc
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install musl-tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      - name: Setup Rust toolchain (aarch64-unknown-linux-musl)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust-backend
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path rust-backend/Cargo.toml
+
+      - name: Build static ARM64 release binary
+        run: |
+          cargo build --release \
+            --manifest-path rust-backend/Cargo.toml \
+            --target aarch64-unknown-linux-musl
+
+      - name: Package binary & checksum
+        run: |
+          mkdir -p dist
+          cp rust-backend/target/aarch64-unknown-linux-musl/release/statmon-rust dist/statmon-rust-aarch64-linux-musl
+          chmod +x dist/statmon-rust-aarch64-linux-musl
+          (cd dist && sha256sum statmon-rust-aarch64-linux-musl > SHA256SUMS.txt)
+          file dist/statmon-rust-aarch64-linux-musl
+          ls -lh dist/
+
+      - name: Upload Actions Artifact (mudah diunduh di tab Actions / gh run download)
+        uses: actions/upload-artifact@v4
+        with:
+          name: statmon-rust-aarch64-linux-musl
+          path: |
+            dist/statmon-rust-aarch64-linux-musl
+            dist/SHA256SUMS.txt
+          retention-days: 30
+
+      - name: Publish / Update GitHub Release (direct download URL)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="rust-latest"
+          TITLE="Statmon Rust ARM64 (Latest Build)"
+          NOTES="Auto-built static binary \`aarch64-unknown-linux-musl\` dari branch \`${GITHUB_REF_NAME}\` (commit \`${GITHUB_SHA::7}\`).
+
+          ### Download langsung di server HP:
+          \`\`\`bash
+          curl -fL -o statmon-rust https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/statmon-rust-aarch64-linux-musl
+          chmod +x statmon-rust
+          \`\`\`"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release upload "$TAG" dist/statmon-rust-aarch64-linux-musl dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" dist/statmon-rust-aarch64-linux-musl dist/SHA256SUMS.txt \
+              --prerelease --title "$TITLE" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

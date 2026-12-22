@@ -18,3 +18,8 @@ logs/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Rust build artifacts & downloaded binaries
+rust-backend/target/
+dist/
+bin/
