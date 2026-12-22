@@ -14,7 +14,12 @@ export function onEvent(fn) {
 function updateBadge(connected) {
   state.wsConnected = connected;
   document.querySelectorAll("[data-ws-status]").forEach((el) => {
-    el.textContent = connected ? "Rust API aktif" : "Offline";
+    const txt = el.querySelector(".chip-text");
+    if (txt) {
+      txt.textContent = connected ? "Rust API" : "Offline";
+    } else {
+      el.textContent = connected ? "Rust API" : "Offline";
+    }
   });
 }
 

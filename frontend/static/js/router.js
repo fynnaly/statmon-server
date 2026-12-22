@@ -1,23 +1,27 @@
 /**
- * Hash-based SPA router and authenticated shell layout for Statmon Rust (ARSITEKTUR.md).
+ * Hash-based SPA router and responsive shell layout for Statmon Rust v0.3.0 (ARSITEKTUR.md).
  */
 
 import { api } from "./api.js";
+import { renderAnalyticsPage } from "./pages/analytics.js";
 import { renderAndroidAppsPage } from "./pages/android-apps.js";
 import { renderAndroidSystemPage } from "./pages/android-system.js";
 import { renderAuditPage } from "./pages/audit.js";
 import { renderFilesPage } from "./pages/files.js";
 import { renderLoginPage } from "./pages/login.js";
-import { renderOverviewPage } from "./pages/overview.js";
+import { renderOverviewPage, stopOverviewTimer } from "./pages/overview.js";
 import { renderSetupPage } from "./pages/setup.js";
 import { renderNewUserPage, renderUsersPage } from "./pages/users.js";
+import { renderVpsPage } from "./pages/vps.js";
 import { clearAuth, escapeHtml, getTheme, hasPermission, state, toggleTheme } from "./store.js";
 import { stopEventsSocket } from "./ws.js";
 
 const ROUTE_TITLES = {
   overview: "Ringkasan",
+  analytics: "Statistik & Analisis",
+  vps: "Panel VPS",
   "android-apps": "Aplikasi Android",
-  "android-system": "Android, Root & Gesture",
+  "android-system": "Android & Root",
   files: "File Manager RBAC",
   users: "Pengguna",
   new: "Buat pengguna",
@@ -53,7 +57,7 @@ function renderShellChrome(root, route) {
         <b id="crumbNow">${escapeHtml(ROUTE_TITLES[route] || route)}</b>
       </div>
       <div class="grow"></div>
-      <span class="nodechip" data-ws-status>Rust API aktif</span>
+      <span class="nodechip" data-ws-status><span class="dot" aria-hidden="true"></span><span class="chip-text">Rust API</span></span>
       <button class="btn iconbtn" type="button" data-theme-toggle aria-label="Ganti tema">
         <span class="ms" aria-hidden="true">${iconTheme}</span>
       </button>
@@ -75,8 +79,12 @@ function renderShellChrome(root, route) {
           </button>
         </div>
 
-        <div class="rail-group">Server & Android</div>
+        <div class="rail-group">Monitoring & VPS</div>
         <a class="navitem" href="#/overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span><span>Ringkasan</span></a>
+        <a class="navitem" href="#/analytics" data-nav="analytics"><span class="ms" aria-hidden="true">monitoring</span><span>Statistik & Analisis</span></a>
+        <a class="navitem" href="#/vps" data-nav="vps"><span class="ms" aria-hidden="true">dns</span><span>Panel VPS</span></a>
+
+        <div class="rail-group">Android & Filesystem</div>
         <a class="navitem" href="#/android-apps" data-nav="android-apps"><span class="ms" aria-hidden="true">apps</span><span>Aplikasi Android</span></a>
         <a class="navitem" href="#/android-system" data-nav="android-system"><span class="ms" aria-hidden="true">memory</span><span>Android & Root</span></a>
         <a class="navitem" href="#/files" data-nav="files"><span class="ms" aria-hidden="true">folder</span><span>File Manager</span></a>
@@ -96,10 +104,10 @@ function renderShellChrome(root, route) {
     </div>
 
     <nav class="bottomnav" aria-label="Navigasi cepat">
-      <a href="#/overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span>Ringkasan</a>
+      <a href="#/overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span>Ringkas</a>
+      <a href="#/analytics" data-nav="analytics"><span class="ms" aria-hidden="true">monitoring</span>Statistik</a>
+      <a href="#/vps" data-nav="vps"><span class="ms" aria-hidden="true">dns</span>VPS</a>
       <a href="#/android-apps" data-nav="android-apps"><span class="ms" aria-hidden="true">apps</span>Apps</a>
-      <a href="#/android-system" data-nav="android-system"><span class="ms" aria-hidden="true">memory</span>Android</a>
-      <a href="#/files" data-nav="files"><span class="ms" aria-hidden="true">folder</span>File</a>
       <button type="button" id="bottomMenuBtn" aria-label="Buka menu lengkap"><span class="ms" aria-hidden="true">menu</span>Menu</button>
     </nav>
   `;
@@ -131,6 +139,7 @@ function renderShellChrome(root, route) {
   });
 
   document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+    stopOverviewTimer();
     await api.post("/api/auth/logout", null, { skipAuthRedirect: true }).catch(() => {});
     stopEventsSocket();
     clearAuth();
@@ -139,6 +148,7 @@ function renderShellChrome(root, route) {
 }
 
 export async function navigate() {
+  stopOverviewTimer();
   const root = document.getElementById("root");
   if (!root) return;
   const { route, query } = parseHash();
@@ -159,6 +169,12 @@ export async function navigate() {
   switch (route) {
     case "overview":
       await renderOverviewPage(main);
+      break;
+    case "analytics":
+      await renderAnalyticsPage(main);
+      break;
+    case "vps":
+      await renderVpsPage(main);
       break;
     case "android-apps":
       await renderAndroidAppsPage(main);

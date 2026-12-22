@@ -495,10 +495,82 @@ pre {
   .logline .lt, .logline .lv, .logline .lapp { display: inline; margin-right: 8px; }
   .toast { bottom: calc(68px + env(safe-area-inset-bottom)); }
   .console { width: 100%; }
-  .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; }
+  .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
   .table-wrap thead { display: none; }
-  .table-wrap tr { padding: 10px 14px; border-top: 1px solid var(--line); }
+  .table-wrap tr { padding: 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
   .table-wrap tr:first-child { border-top: 0; }
-  .table-wrap td { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border: 0; text-align: right; }
-  .table-wrap td::before { content: attr(data-label); flex: none; color: var(--dim); font-size: 0.75rem; text-align: left; }
+  .table-wrap td { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 3px 0; border: 0; text-align: right; min-width: 0; }
+  .table-wrap td::before { content: attr(data-label); flex: 0 0 auto; color: var(--dim); font-size: 0.75rem; text-align: left; }
+  .table-wrap td[data-stack="1"] { display: block; text-align: left; }
+  .table-wrap td[data-stack="1"]::before { display: block; margin-bottom: 3px; }
+  .table-wrap td.ta-r { display: block; text-align: left; padding-top: 8px; margin-top: 4px; border-top: 1px dashed var(--line); }
+  .table-wrap td.ta-r::before { display: none; }
+  .cellact { justify-content: flex-start; }
+  .toolbar { gap: 6px; }
+  .search { flex: 1 1 100%; max-width: none; }
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; width: 100%; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+  .chip-row .chip { flex: 0 0 auto; min-height: 38px; padding: 0 12px; }
+  .panel, .fcard { padding: 12px; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Modern meters, KPI cards, health score & analytics findings */
+.card { transition: border-color 140ms var(--ease), transform 140ms var(--ease); }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.kpi { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surf); display: grid; gap: 4px; }
+.kpi-lbl { font-size: 0.72rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+.kpi-val { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.kpi-sub { font-size: 0.75rem; color: var(--muted); }
+
+.meter { width: 100%; height: 7px; border-radius: 99px; background: var(--surf-3); overflow: hidden; margin: 4px 0; }
+.meter-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 260ms var(--ease); }
+.meter-fill.ok { background: var(--ok); }
+.meter-fill.warn { background: var(--warn); }
+.meter-fill.crit { background: var(--crit); }
+
+.score-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surf);
+  margin-bottom: 16px;
+}
+.score-badge {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 3px solid var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 1.375rem;
+  font-weight: 600;
+  flex: none;
+}
+.score-badge.warn { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.score-badge.crit { border-color: var(--crit); background: var(--crit-bg); color: var(--crit); }
+
+.finding-list { display: grid; gap: 10px; }
+.finding {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ok);
+  border-radius: var(--r-ctrl);
+  background: var(--surf-2);
+}
+.finding.warn { border-left-color: var(--warn); }
+.finding.crit { border-left-color: var(--crit); background: var(--crit-bg); }
+.finding-body { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.finding-title { font-weight: 600; font-size: 0.875rem; }
+
+.pill-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.logbox { max-height: 360px; white-space: pre-wrap; word-break: break-word; font-size: 0.72rem; }
+.live-select { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-ctrl); background: var(--surf); color: var(--text); }

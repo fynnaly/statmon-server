@@ -60,18 +60,20 @@ export async function renderAndroidAppsPage(container) {
         }
 
         <div class="toolbar">
-          ${[
-            ["running", "Berjalan"],
-            ["user", "Third-Party"],
-            ["system", "Sistem"],
-            ["disabled", "Disabled"],
-            ["all", "Semua"],
-          ]
-            .map(
-              ([f, lbl]) =>
-                `<button class="chip" type="button" data-filter="${f}" aria-pressed="${activeFilter === f}">${lbl}</button>`
-            )
-            .join("")}
+          <div class="chip-row">
+            ${[
+              ["running", "Berjalan"],
+              ["user", "Third-Party"],
+              ["system", "Sistem"],
+              ["disabled", "Disabled"],
+              ["all", "Semua"],
+            ]
+              .map(
+                ([f, lbl]) =>
+                  `<button class="chip" type="button" data-filter="${f}" aria-pressed="${activeFilter === f}">${lbl}</button>`
+              )
+              .join("")}
+          </div>
           <label class="search" for="appSearchInput">
             <span class="ms" aria-hidden="true">search</span>
             <input id="appSearchInput" value="${escapeHtml(searchQuery)}" placeholder="Cari package (mis. google, transsion)" autocomplete="off">
@@ -92,7 +94,7 @@ export async function renderAndroidAppsPage(container) {
                         const desc = a.uad?.description ? escapeHtml(a.uad.description).slice(0, 140) : "";
                         return `
                           <tr>
-                            <td data-label="Package">
+                            <td data-label="Package" data-stack="1">
                               <div class="nm mono">${escapeHtml(a.package)}</div>
                               <div class="em mono">${escapeHtml(a.apk_path || "-")}</div>
                               ${desc ? `<div class="sub-line">${desc}</div>` : ""}

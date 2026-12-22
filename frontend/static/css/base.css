@@ -209,10 +209,15 @@ main { min-width: 0; outline: none; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .page { padding: 16px 14px 24px; }
   .pagehead h1 { font-size: 1.25rem; }
-  .topbar { gap: 8px; padding: 4px 10px; }
-  .menu-btn, .who > .btn.quiet { flex: none; width: 44px; padding: 0; font-size: 0; gap: 0; }
+  .topbar { gap: 6px; padding: 4px 10px; }
+  .wordmark { font-size: 0.9375rem; padding-left: 8px; }
+  .menu-btn, .who > .btn.quiet { flex: none; width: 42px; min-height: 42px; padding: 0; font-size: 0; gap: 0; }
   .menu-btn .ms, .who > .btn.quiet .ms { font-size: 20px; }
-  .crumbs .hide-s, .who-name { display: none; }
+  .crumbs .hide-s, .who-name, .nodechip .chip-text { display: none; }
+  .nodechip { min-width: 36px; min-height: 36px; padding: 0 8px; }
+  .pagehead { gap: 10px; margin-bottom: 14px; }
+  .pagehead .actions { width: 100%; }
+  .pagehead .actions > .btn, .pagehead .actions > a.btn { flex: 1 1 auto; }
   .bottomnav {
     position: fixed;
     left: 0;

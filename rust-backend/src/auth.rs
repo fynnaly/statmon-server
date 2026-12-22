@@ -590,6 +590,101 @@ pub async fn get_me(user: AuthUser) -> impl IntoResponse {
     Json(json!({ "ok": true, "user": user }))
 }
 
+#[derive(Deserialize)]
+pub struct ChangePasswordRequest {
+    pub current_password: String,
+    pub new_password: String,
+}
+
+pub async fn post_change_password(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    user: AuthUser,
+    Json(payload): Json<ChangePasswordRequest>,
+) -> impl IntoResponse {
+    let ip = extract_client_ip(&headers);
+    let conn = match state.db.lock() {
+        Ok(c) => c,
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "ok": false, "error": "DB lock error" })),
+            )
+        }
+    };
+
+    let current_hash: Option<String> = conn
+        .query_row(
+            "SELECT password_hash FROM users WHERE id = ?1",
+            params![user.id],
+            |r| r.get(0),
+        )
+        .optional()
+        .ok()
+        .flatten();
+
+    let Some(hash) = current_hash else {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "ok": false, "error": "User tidak ditemukan." })),
+        );
+    };
+    if !verify_password(&payload.current_password, &hash) {
+        record_audit(
+            &conn,
+            Some(user.id),
+            &user.username,
+            user.role.as_str(),
+            "auth:change_password",
+            &user.username,
+            "denied",
+            Some("wrong current password"),
+            ip.as_deref(),
+        );
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "ok": false, "error": "Password saat ini salah." })),
+        );
+    }
+
+    let new_hash = match hash_password(&payload.new_password) {
+        Ok(h) => h,
+        Err(e) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "ok": false, "error": e })),
+            )
+        }
+    };
+
+    if let Err(e) = conn.execute(
+        "UPDATE users SET password_hash = ?1 WHERE id = ?2",
+        params![new_hash, user.id],
+    ) {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "ok": false, "error": e.to_string() })),
+        );
+    }
+
+    record_audit(
+        &conn,
+        Some(user.id),
+        &user.username,
+        user.role.as_str(),
+        "auth:change_password",
+        &user.username,
+        "ok",
+        None,
+        ip.as_deref(),
+    );
+
+    (
+        StatusCode::OK,
+        Json(json!({ "ok": true, "message": "Password berhasil diubah." })),
+    )
+}
+
 pub async fn list_users_handler(
     State(state): State<AppState>,
     user: AuthUser,

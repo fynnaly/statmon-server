@@ -3,7 +3,7 @@ name: Rust ARM64 Auto Build & Release
 on:
   push:
     branches:
-      - feat/backend-rust
+      - feat/**
       - dev
       - master
     paths:

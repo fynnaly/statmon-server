@@ -81,8 +81,23 @@ fn configure_schema(conn: &Connection) -> rusqlite::Result<()> {
              updated_at INTEGER NOT NULL
          );
 
+         CREATE TABLE IF NOT EXISTS metrics_samples (
+             ts INTEGER PRIMARY KEY,
+             cpu_pct REAL NOT NULL,
+             ram_used_mb REAL NOT NULL,
+             ram_pct REAL NOT NULL,
+             swap_used_mb REAL NOT NULL,
+             disk_pct REAL NOT NULL,
+             batt_pct REAL,
+             batt_temp_c REAL,
+             cpu_temp_c REAL,
+             rx_kbps REAL NOT NULL DEFAULT 0,
+             tx_kbps REAL NOT NULL DEFAULT 0
+         );
+
          CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts DESC);
-         CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at);",
+         CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at);
+         CREATE INDEX IF NOT EXISTS idx_metrics_ts ON metrics_samples(ts DESC);",
     )?;
     Ok(())
 }

@@ -5,6 +5,7 @@ mod db;
 mod fs_manager;
 mod ssh_bridge;
 mod telemetry;
+mod vps_analytics;
 
 use auth::{require_role, AuthUser, LoginRateLimiter, Role};
 use axum::{
@@ -87,7 +88,14 @@ async fn api_catalog_handler() -> impl IntoResponse {
         "version": env!("CARGO_PKG_VERSION"),
         "endpoints": {
             "public": ["GET /api/health", "GET /api/setup", "POST /api/setup", "POST /api/auth/login"],
-            "auth_users": ["GET /api/auth/me", "POST /api/auth/logout", "GET /api/users", "POST /api/users", "POST /api/users/:id/:action", "GET /api/audit"],
+            "auth_users": ["GET /api/auth/me", "POST /api/auth/logout", "POST /api/auth/change-password", "GET /api/users", "POST /api/users", "POST /api/users/:id/:action", "GET /api/audit"],
+            "analytics_vps": [
+                "GET /api/stats/history?range=1h|6h|24h|7d",
+                "GET /api/analytics/summary",
+                "GET /api/vps/overview",
+                "GET /api/vps/pm2-logs?name=...&lines=80",
+                "POST /api/vps/tailscale/funnel"
+            ],
             "telemetry": [
                 "GET /api/system",
                 "GET /api/android/battery",
@@ -146,6 +154,8 @@ async fn main() {
         started_at: Instant::now(),
     };
 
+    vps_analytics::spawn_metrics_sampler(state.clone());
+
     let mut app = Router::new()
         // Public & Auth
         .route("/api", get(api_catalog_handler))
@@ -154,9 +164,16 @@ async fn main() {
         .route("/api/auth/login", post(auth::post_login))
         .route("/api/auth/logout", post(auth::post_logout))
         .route("/api/auth/me", get(auth::get_me))
+        .route("/api/auth/change-password", post(auth::post_change_password))
         .route("/api/users", get(auth::list_users_handler).post(auth::create_user_handler))
         .route("/api/users/:id/:action", post(auth::toggle_user_active_handler))
         .route("/api/audit", get(list_audit_handler))
+        // Analytics & VPS Operations
+        .route("/api/stats/history", get(vps_analytics::stats_history_handler))
+        .route("/api/analytics/summary", get(vps_analytics::analytics_summary_handler))
+        .route("/api/vps/overview", get(vps_analytics::vps_overview_handler))
+        .route("/api/vps/pm2-logs", get(vps_analytics::vps_pm2_logs_handler))
+        .route("/api/vps/tailscale/funnel", post(vps_analytics::vps_tailscale_funnel_handler))
         // Telemetry (ARSITEKTUR.md §2–3)
         .route("/api/system", get(telemetry::system_handler))
         .route("/api/android/battery", get(telemetry::android_battery_handler))

@@ -44,13 +44,15 @@ export async function renderFilesPage(container, query) {
         </div>
 
         <div class="toolbar">
-          ${zones
-            .filter((z) => z.exists && z.permissions?.read)
-            .map(
-              (z) =>
-                `<button class="chip" type="button" data-jump="${escapeHtml(z.path)}" aria-pressed="${currentPath === z.path}">${escapeHtml(z.zone)} · ${escapeHtml(z.path)} (${z.permissions.write ? "RW" : "RO"})</button>`
-            )
-            .join("")}
+          <div class="chip-row">
+            ${zones
+              .filter((z) => z.exists && z.permissions?.read)
+              .map(
+                (z) =>
+                  `<button class="chip" type="button" data-jump="${escapeHtml(z.path)}" aria-pressed="${currentPath === z.path}">${escapeHtml(z.zone)} · ${escapeHtml(z.path)} (${z.permissions.write ? "RW" : "RO"})</button>`
+              )
+              .join("")}
+          </div>
         </div>
 
         <div class="panel" style="margin-bottom:16px">
@@ -87,7 +89,7 @@ export async function renderFilesPage(container, query) {
                             .map(
                               (e) => `
                               <tr>
-                                <td data-label="Nama" class="mono">${escapeHtml(e.name)}</td>
+                                <td data-label="Nama" data-stack="1" class="mono">${escapeHtml(e.name)}</td>
                                 <td data-label="Tipe">${escapeHtml(e.kind)}</td>
                                 <td data-label="Mode" class="mono">${escapeHtml(e.mode || "-")}</td>
                                 <td data-label="Ukuran" class="mono">${e.size_bytes} B</td>
