@@ -43,7 +43,7 @@ export async function apiRequest(path, options = {}) {
         location.hash = "#/login";
       }
     }
-    const msg = (data && (data.detail || data.message)) || res.statusText || `HTTP ${res.status}`;
+    const msg = (data && (data.error || data.detail || data.message)) || res.statusText || `HTTP ${res.status}`;
     throw new ApiError(res.status, msg, data);
   }
 
@@ -53,6 +53,7 @@ export async function apiRequest(path, options = {}) {
 export const api = {
   get: (path, opts) => apiRequest(path, { ...opts, method: "GET" }),
   post: (path, body = null, opts) => apiRequest(path, { ...opts, method: "POST", body }),
+  put: (path, body = null, opts) => apiRequest(path, { ...opts, method: "PUT", body }),
   patch: (path, body = null, opts) => apiRequest(path, { ...opts, method: "PATCH", body }),
   del: (path, opts) => apiRequest(path, { ...opts, method: "DELETE" }),
 };

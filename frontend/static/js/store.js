@@ -30,10 +30,35 @@ export function hasPermission(perm) {
   return state.permissions.has(perm);
 }
 
+function derivePermissions(role) {
+  const r = String(role || "").toLowerCase();
+  if (r === "superadmin" || r === "admin") {
+    return [
+      "apps:manage",
+      "apps:control",
+      "users:manage",
+      "audit:read",
+      "android:control",
+      "android:admin",
+      "fs:write",
+    ];
+  }
+  if (r === "operator") {
+    return ["apps:control", "audit:read", "android:control", "fs:write"];
+  }
+  if (r === "developer") {
+    return ["fs:write"];
+  }
+  return [];
+}
+
 export function setAuth(authPayload) {
-  state.user = authPayload.user;
-  state.role = authPayload.role;
-  state.permissions = new Set(authPayload.permissions || []);
+  state.user = authPayload.user || null;
+  state.role = authPayload.role || authPayload.user?.role || null;
+  const perms = Array.isArray(authPayload.permissions)
+    ? authPayload.permissions
+    : derivePermissions(state.role);
+  state.permissions = new Set(perms);
   state.setupRequired = false;
 }
 
