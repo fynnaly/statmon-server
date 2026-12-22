@@ -115,10 +115,10 @@ code, pre, .mono { font-family: var(--mono); }
   font-size: 0.8125rem;
   white-space: nowrap;
 }
-.crumbs b { color: var(--text); font-weight: 500; }
+.crumbs b { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .crumbs .sep { color: var(--dim); }
 .grow { flex: 1; }
-.menu-btn { display: none; }
+.btn.menu-btn { display: none; }
 
 .shell {
   display: grid;
@@ -185,18 +185,19 @@ main { min-width: 0; outline: none; }
 
 @media (max-width: 1080px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .menu-btn { display: inline-flex; }
+  .btn.menu-btn { display: inline-flex; }
   .rail {
     position: fixed;
     top: 0;
     left: 0;
     bottom: 0;
     z-index: 55;
-    width: min(280px, 86vw);
+    width: min(280px, 84vw);
     height: 100dvh;
-    padding-top: 12px;
-    transform: translateX(-102%);
-    transition: transform 160ms var(--ease);
+    padding: 12px 10px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.45);
+    transform: translateX(-104%);
+    transition: transform 180ms var(--ease);
   }
   .rail.open { transform: none; }
   .rail-head { display: flex; }
@@ -209,11 +210,13 @@ main { min-width: 0; outline: none; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .page { padding: 16px 14px 24px; }
   .pagehead h1 { font-size: 1.25rem; }
-  .topbar { gap: 6px; padding: 4px 10px; }
+  .topbar { gap: 6px; padding: 4px 10px; overflow: hidden; }
   .wordmark { font-size: 0.9375rem; padding-left: 8px; }
-  .menu-btn, .who > .btn.quiet { flex: none; width: 42px; min-height: 42px; padding: 0; font-size: 0; gap: 0; }
-  .menu-btn .ms, .who > .btn.quiet .ms { font-size: 20px; }
+  .btn.menu-btn, .who > .btn.quiet { flex: none; width: 42px; min-height: 42px; padding: 0; gap: 0; }
+  .btn.menu-btn .btn-label, .who > .btn.quiet .btn-label { display: none; }
+  .btn.menu-btn .ms, .who > .btn.quiet .ms { font-size: 20px; }
   .crumbs .hide-s, .who-name, .nodechip .chip-text { display: none; }
+  .crumbs { overflow: hidden; }
   .nodechip { min-width: 36px; min-height: 36px; padding: 0 8px; }
   .pagehead { gap: 10px; margin-bottom: 14px; }
   .pagehead .actions { width: 100%; }

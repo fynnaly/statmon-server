@@ -47,7 +47,7 @@ function renderShellChrome(root, route) {
   root.innerHTML = `
     <header class="topbar">
       <button class="btn menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="rail">
-        <span class="ms" aria-hidden="true">menu</span>Menu
+        <span class="ms" aria-hidden="true">menu</span><span class="btn-label">Menu</span>
       </button>
       <a class="wordmark" href="#/overview">statmon</a>
       <div class="crumbs" aria-label="Lokasi">
@@ -65,7 +65,7 @@ function renderShellChrome(root, route) {
         <span class="avatar" aria-hidden="true">${escapeHtml(initials)}</span>
         <span class="who-name">${escapeHtml(user?.username || "-")} <span class="role">${escapeHtml(state.role || "")}</span></span>
         <button class="btn quiet" id="logoutBtn" type="button" aria-label="Keluar">
-          <span class="ms" aria-hidden="true">logout</span>Keluar
+          <span class="ms" aria-hidden="true">logout</span><span class="btn-label">Keluar</span>
         </button>
       </div>
     </header>
@@ -120,19 +120,33 @@ function renderShellChrome(root, route) {
 
   const rail = document.getElementById("rail");
   const railScrim = document.getElementById("railScrim");
+  const menuBtn = document.getElementById("menuBtn");
   const openRail = () => {
     rail?.classList.add("open");
     railScrim?.classList.add("open");
+    document.body.classList.add("lock");
+    menuBtn?.setAttribute("aria-expanded", "true");
   };
   const closeRail = () => {
     rail?.classList.remove("open");
     railScrim?.classList.remove("open");
+    document.body.classList.remove("lock");
+    menuBtn?.setAttribute("aria-expanded", "false");
   };
 
-  document.getElementById("menuBtn")?.addEventListener("click", openRail);
+  menuBtn?.addEventListener("click", () => {
+    if (rail?.classList.contains("open")) {
+      closeRail();
+    } else {
+      openRail();
+    }
+  });
   document.getElementById("bottomMenuBtn")?.addEventListener("click", openRail);
   document.getElementById("railClose")?.addEventListener("click", closeRail);
   railScrim?.addEventListener("click", closeRail);
+  rail?.querySelectorAll("a.navitem").forEach((link) => {
+    link.addEventListener("click", closeRail);
+  });
 
   root.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
     btn.addEventListener("click", toggleTheme);
@@ -149,6 +163,7 @@ function renderShellChrome(root, route) {
 
 export async function navigate() {
   stopOverviewTimer();
+  document.body.classList.remove("lock");
   const root = document.getElementById("root");
   if (!root) return;
   const { route, query } = parseHash();
