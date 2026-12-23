@@ -5,7 +5,7 @@
 import { api } from "../api.js";
 import { openConsole } from "../components/console-drawer.js";
 import { renderEmptyState, renderErrorState, renderLoadingState } from "../components/state-view.js";
-import { renderSvgChart } from "../components/svg-chart.js";
+import { renderMetricChart } from "../components/metric-chart.js";
 import { escapeHtml, hasPermission, state } from "../store.js";
 
 export async function renderAppStatsPage(container, query) {
@@ -96,7 +96,7 @@ export async function renderAppStatsPage(container, query) {
       </div>
     `;
 
-    renderSvgChart(document.getElementById("appPerfChart"), {
+    renderMetricChart(document.getElementById("appPerfChart"), {
       points,
       sortMode: range === "1y" ? "mingguan" : "jam",
       series: [

@@ -119,6 +119,8 @@ code, pre, .mono { font-family: var(--mono); }
 .crumbs .sep { color: var(--dim); }
 .grow { flex: 1; }
 .menu-btn { display: none; }
+.cmdk-btn { color: var(--muted); }
+.cmdk-btn kbd, .cmdk-field kbd { padding: 1px 6px; border: 1px solid var(--line-2); border-radius: var(--r-tag); color: var(--dim); font-family: var(--mono); font-size: 0.75rem; }
 
 .shell {
   display: grid;
@@ -151,7 +153,7 @@ code, pre, .mono { font-family: var(--mono); }
   padding: 0 10px;
   border-radius: var(--r-ctrl);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   transition: background 120ms var(--ease), color 120ms var(--ease);
 }
 .navitem .ms { color: var(--dim); }
@@ -208,36 +210,24 @@ main { min-width: 0; outline: none; }
 @media (max-width: 680px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .page { padding: 16px 14px 24px; }
+  .pagehead .actions { width: 100%; }
+  .pagehead .actions .btn { flex: 1 1 140px; }
   .pagehead h1 { font-size: 1.25rem; }
   .topbar { gap: 8px; padding: 4px 10px; }
   .menu-btn, .who > .btn.quiet { flex: none; width: 44px; padding: 0; font-size: 0; gap: 0; }
+  .cmdk-btn { flex: none; width: 44px; padding: 0; }
+  .cmdk-btn .cmdk-label, .cmdk-btn kbd { display: none; }
   .menu-btn .ms, .who > .btn.quiet .ms { font-size: 20px; }
   .crumbs .hide-s, .who-name { display: none; }
   .bottomnav {
-    position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 30;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 4px env(safe-area-inset-bottom);
     border-top: 1px solid var(--line);
-    background: var(--bg);
+    background: var(--surf);
   }
-  .bottomnav a, .bottomnav button {
-    position: relative;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 2px;
-    min-height: 56px;
-    padding: 4px 2px;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.6875rem;
-  }
+  .bottomnav a, .bottomnav button { min-height: 54px; border-radius: var(--r-ctrl); }
   .bottomnav [aria-current="page"] { color: var(--text); }
   .bottomnav [aria-current="page"] .ms { color: var(--accent); }
   .bottomnav [aria-current="page"]::before {
@@ -253,4 +243,47 @@ main { min-width: 0; outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Hosting-console shell: sticky translucent topbar, wide search,
+   grouped rail with pill-active items, roomier page measure. */
+.topbar {
+  padding: 4px 20px;
+  background: var(--surf);
+}
+.wordmark { border-left: 0; padding-left: 0; font-size: 1.0625rem; }
+.cmdk-btn {
+  width: min(340px, 34vw);
+  justify-content: flex-start;
+  border-color: var(--line);
+  background: var(--surf-2);
+}
+.cmdk-btn kbd { margin-left: auto; }
+.rail { padding: 16px 12px 28px; background: var(--bg); }
+.rail-group { letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.navitem { min-height: 40px; border-radius: var(--r-ctrl); }
+.navitem[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--line); }
+.navitem[aria-current="page"]::before { display: none; }
+.page { max-width: 1280px; padding: 28px 32px 72px; }
+.pagehead { margin-bottom: 24px; }
+.pagehead h1 { font-size: 1.625rem; letter-spacing: -0.03em; }
+@media (max-width: 1080px) {
+  .page { padding: 22px 20px 72px; }
+}
+@media (max-width: 680px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .page { padding: 18px 14px 28px; }
+  .pagehead h1 { font-size: 1.375rem; }
+  .cmdk-btn { width: 44px; justify-content: center; }
+  .bottomnav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 4px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--surf);
+  }
+  .bottomnav a, .bottomnav button { min-height: 54px; border-radius: var(--r-ctrl); }
+  .bottomnav [aria-current="page"] { background: var(--surf-2); }
+  .bottomnav [aria-current="page"]::before { display: none; }
 }

@@ -4,7 +4,7 @@
 
 import { api } from "../api.js";
 import { renderErrorState, renderLoadingState } from "../components/state-view.js";
-import { renderSvgChart } from "../components/svg-chart.js";
+import { renderMetricChart } from "../components/metric-chart.js";
 import { escapeHtml, hasPermission, showToast } from "../store.js";
 
 let currentRange = "24h";
@@ -73,7 +73,7 @@ export async function renderStatsPage(container) {
       </div>
     `;
 
-    renderSvgChart(document.getElementById("sysCpuChart"), {
+    renderMetricChart(document.getElementById("sysCpuChart"), {
       points,
       sortMode: currentSort,
       series: [
@@ -82,7 +82,7 @@ export async function renderStatsPage(container) {
       ],
     });
 
-    renderSvgChart(document.getElementById("sysNetChart"), {
+    renderMetricChart(document.getElementById("sysNetChart"), {
       points,
       sortMode: currentSort,
       series: [
