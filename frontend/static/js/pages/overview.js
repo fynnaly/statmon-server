@@ -6,7 +6,7 @@
 import { api } from "../api.js";
 import { openConsole } from "../components/console-drawer.js";
 import { renderEmptyState, renderErrorState, renderLoadingState } from "../components/state-view.js";
-import { renderSvgChart } from "../components/svg-chart.js";
+import { renderMetricChart } from "../components/metric-chart.js";
 import { escapeHtml, hasPermission, showToast, state } from "../store.js";
 
 function statusDotClass(status) {
@@ -233,7 +233,7 @@ export async function renderOverviewPage(container) {
       </div>
     `;
 
-    renderSvgChart(document.getElementById("overviewHostChart"), {
+    renderMetricChart(document.getElementById("overviewHostChart"), {
       points: stats.points || [],
       sortMode: "jam",
       series: [

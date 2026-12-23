@@ -62,7 +62,10 @@ function renderShellChrome(root, route) {
         <b id="crumbNow">${escapeHtml(ROUTE_TITLES[route] || route)}</b>
       </div>
       <div class="grow"></div>
-      <span class="nodechip" data-ws-status>${state.wsConnected ? "Real-time tersambung" : "Menyambung ulang"}</span>
+      <button class="btn cmdk-btn" id="cmdkBtn" type="button" aria-haspopup="dialog">
+        <span class="ms" aria-hidden="true">search</span><span class="cmdk-label">Cari atau lompat</span><kbd>Ctrl K</kbd>
+      </button>
+      <span class="nodechip" data-ws-status><span class="dot ${state.wsConnected ? "" : "warn"}" aria-hidden="true"></span><span class="nodetext">${state.wsConnected ? "Real-time tersambung" : "Menyambung ulang"}</span></span>
       <button class="btn iconbtn" type="button" data-theme-toggle aria-label="Ganti tema">
         <span class="ms" aria-hidden="true">${iconTheme}</span>
       </button>
@@ -118,6 +121,17 @@ function renderShellChrome(root, route) {
       <main id="main" tabindex="-1"></main>
     </div>
 
+    <div class="cmdk" id="cmdk" hidden>
+      <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Cari atau lompat ke halaman">
+        <div class="cmdk-field">
+          <span class="ms" aria-hidden="true">search</span>
+          <input id="cmdkInput" type="text" placeholder="Cari halaman atau app" autocomplete="off" spellcheck="false" aria-label="Cari halaman atau app">
+          <kbd>Esc</kbd>
+        </div>
+        <div class="cmdk-list" id="cmdkList" role="listbox"></div>
+      </div>
+    </div>
+
     <nav class="bottomnav" aria-label="Navigasi cepat">
       <a href="#/overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span>Overview</a>
       <a href="#/logs" data-nav="logs"><span class="ms" aria-hidden="true">receipt_long</span>Logs</a>
@@ -159,6 +173,94 @@ function renderShellChrome(root, route) {
       openConsole(btn.getAttribute("data-rail-console"));
     });
   });
+
+  const cmdkItems = [
+    { label: "Overview", hint: "Panel", hash: "#/overview" },
+    ...(canManageApps ? [{ label: "Buat app", hint: "Panel", hash: "#/new-app" }] : []),
+    ...(canManageUsers
+      ? [
+          { label: "Pengguna", hint: "Panel", hash: "#/users" },
+          { label: "Buat pengguna", hint: "Panel", hash: "#/new" },
+        ]
+      : []),
+    ...(canReadAudit ? [{ label: "Audit Trail", hint: "Panel", hash: "#/audit" }] : []),
+    { label: "Logs", hint: "Operasi", hash: "#/logs" },
+    { label: "Alerts", hint: "Operasi", hash: "#/alerts" },
+    { label: "Deploy", hint: "Operasi", hash: "#/deploy" },
+    { label: "Statistik", hint: "Operasi", hash: "#/stats" },
+    { label: "Statistik app", hint: "Operasi", hash: "#/app-stats" },
+    ...state.apps.map((a) => ({
+      label: a.slug,
+      hint: `App :${a.port || "-"}`,
+      hash: `#/app-stats?slug=${encodeURIComponent(a.slug)}`,
+    })),
+  ];
+  const cmdk = document.getElementById("cmdk");
+  const cmdkInput = document.getElementById("cmdkInput");
+  const cmdkList = document.getElementById("cmdkList");
+  let cmdkActive = 0;
+  let cmdkShown = [];
+  const renderCmdk = () => {
+    const q = cmdkInput.value.trim().toLowerCase();
+    cmdkShown = cmdkItems.filter((i) => !q || `${i.label} ${i.hint}`.toLowerCase().includes(q));
+    cmdkActive = Math.min(cmdkActive, Math.max(0, cmdkShown.length - 1));
+    cmdkList.innerHTML = cmdkShown.length
+      ? cmdkShown
+          .map(
+            (i, idx) =>
+              `<button type="button" role="option" aria-selected="${idx === cmdkActive}" class="cmdk-item${idx === cmdkActive ? " on" : ""}" data-hash="${escapeHtml(i.hash)}"><span>${escapeHtml(i.label)}</span><span class="cmdk-hint">${escapeHtml(i.hint)}</span></button>`
+          )
+          .join("")
+      : `<div class="cmdk-empty">Tidak ada yang cocok. Coba nama halaman atau app lain.</div>`;
+    cmdkList.querySelectorAll("[data-hash]").forEach((el) => {
+      el.addEventListener("click", () => {
+        closeCmdk();
+        location.hash = el.getAttribute("data-hash");
+      });
+    });
+  };
+  const openCmdk = () => {
+    cmdk.hidden = false;
+    cmdkInput.value = "";
+    cmdkActive = 0;
+    renderCmdk();
+    cmdkInput.focus();
+  };
+  const closeCmdk = () => {
+    cmdk.hidden = true;
+  };
+  document.getElementById("cmdkBtn")?.addEventListener("click", openCmdk);
+  cmdk?.addEventListener("click", (ev) => {
+    if (ev.target === cmdk) closeCmdk();
+  });
+  cmdkInput?.addEventListener("input", () => {
+    cmdkActive = 0;
+    renderCmdk();
+  });
+  cmdkInput?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") closeCmdk();
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      cmdkActive = Math.max(
+        0,
+        Math.min(cmdkShown.length - 1, cmdkActive + (ev.key === "ArrowDown" ? 1 : -1))
+      );
+      renderCmdk();
+    }
+    if (ev.key === "Enter" && cmdkShown[cmdkActive]) {
+      closeCmdk();
+      location.hash = cmdkShown[cmdkActive].hash;
+    }
+  });
+  if (!window.__statmonCmdkBound) {
+    window.__statmonCmdkBound = true;
+    document.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        document.getElementById("cmdkBtn")?.click();
+      }
+    });
+  }
 
   document.getElementById("logoutBtn")?.addEventListener("click", async () => {
     await api.post("/api/auth/logout", null, { skipAuthRedirect: true }).catch(() => {});

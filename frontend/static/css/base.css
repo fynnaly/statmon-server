@@ -119,6 +119,8 @@ code, pre, .mono { font-family: var(--mono); }
 .crumbs .sep { color: var(--dim); }
 .grow { flex: 1; }
 .menu-btn { display: none; }
+.cmdk-btn { color: var(--muted); }
+.cmdk-btn kbd, .cmdk-field kbd { padding: 1px 6px; border: 1px solid var(--line-2); border-radius: var(--r-tag); color: var(--dim); font-family: var(--mono); font-size: 0.75rem; }
 
 .shell {
   display: grid;
@@ -168,7 +170,8 @@ code, pre, .mono { font-family: var(--mono); }
 .navitem[aria-current="page"] .ms { color: var(--accent); }
 
 main { min-width: 0; outline: none; }
-.page { max-width: 1240px; padding: 24px 28px 64px; }
+.page { max-width: 1240px; padding: 24px 28px 64px; animation: page-in 180ms var(--ease); }
+@keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
 .pagehead {
   display: flex;
   align-items: flex-start;
@@ -213,6 +216,8 @@ main { min-width: 0; outline: none; }
   .pagehead h1 { font-size: 1.25rem; }
   .topbar { gap: 8px; padding: 4px 10px; }
   .menu-btn, .who > .btn.quiet { flex: none; width: 44px; padding: 0; font-size: 0; gap: 0; }
+  .cmdk-btn { flex: none; width: 44px; padding: 0; }
+  .cmdk-btn .cmdk-label, .cmdk-btn kbd { display: none; }
   .menu-btn .ms, .who > .btn.quiet .ms { font-size: 20px; }
   .crumbs .hide-s, .who-name { display: none; }
   .bottomnav {

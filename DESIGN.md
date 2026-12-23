@@ -2,7 +2,7 @@
 
 Arah desain Portal App (`sketches/007-console`). Menggantikan arah blue-slate membulat di `006-signal` atas permintaan pemilik produk: gaya konsol developer infrastruktur (disiplin teknis setara Cloudflare Dashboard, Altare Console, dan Vercel Console) dengan mode ganda Gelap dan Terang.
 
-> Design Read: konsol operasi server mandiri untuk operator Android/Termux (1 sampai 3 pengguna), bahasa visual teknis Infra-Ops bertepi tajam dan padat informasi, dial ENERGY 2 / RHYTHM 2 / MOTION 1.
+> Design Read: konsol operasi server mandiri untuk operator Android/Termux (1 sampai 3 pengguna), bahasa visual teknis Infra-Ops bertepi tajam dan padat informasi, dial ENERGY 2 / RHYTHM 2 / MOTION 2.
 
 ## 1. Produk dan audiens
 
@@ -20,11 +20,11 @@ Presisi teknis seperti konsol infrastruktur developer. Bersih di mata, tenang, p
 
 ## 3. Dial
 
-**ENERGY 2 / RHYTHM 2 / MOTION 1**
+**ENERGY 2 / RHYTHM 2 / MOTION 2**
 
 - **ENERGY 2**: kontras tajam dengan satu aksen fungsional tembaga-oranye infrastruktur (`--accent`), tanpa pelangi atau cahaya berpendar.
 - **RHYTHM 2**: struktur matriks teknis yang rapi, dipatahkan secara sengaja oleh pita insiden penuh (*Perlu tindakan*) saat ada proses gagal start, strip telemetri menyatu 4 sel, dan tata letak dua kolom asimetris pada umpan operasional.
-- **MOTION 1**: hanya perpindahan state fokus, hover perangkat berkursor, dan buka-tutup drawer konsol (120 sampai 160 ms). Nol animasi masuk halaman, nol denyut tanpa henti.
+- **MOTION 2**: perpindahan state yang terasa hidup tanpa pamer: masuk halaman 180 ms, tekan tombol menyusut tipis, kartu proses terangkat 1px saat hover berkursor, toast dan palet perintah meluncur pendek, grafik beranimasi 550 ms saat data pertama tampil. Semua berhenti di `prefers-reduced-motion`. Nol denyut tanpa henti selain denyut skeleton saat memuat.
 
 ## 4. Palet (Dual-Theme: Gelap dan Terang)
 
@@ -101,6 +101,8 @@ Setiap grafik wajib memiliki judul berupa pertanyaan/konteks operasional yang di
 
 - **Overview & halaman Statistik (`#stats`)**: membaca gabungan seluruh sistem dan app (contoh: *Beban jaringan masuk dan keluar host*, rentang 1 jam sampai 1 tahun, sortir sumbu Jam/Hari/Mingguan, legenda menyebut nilai sampel terakhir, tooltip aktif lewat hover kursor maupun ketukan layar sentuh).
 - **Halaman Statistik app (`#app-stats`)**: membaca satu app yang dipilih lewat pemilih atau tautan baris/kartu app (*Pemakaian CPU dan RAM proses*, *Trafik jaringan proses*). App yang sedang berhenti menampilkan sampel nol secara jujur.
+- **Pustaka grafik**: Chart.js dibundel lokal di `static/vendor/` (versi dan checksum tercatat di `static/vendor/README.md`) dan dimuat malas hanya di halaman bergrafik, jadi nol ketergantungan jaringan tetap berlaku. Tooltip mengikuti kursor dan sentuhan, legenda bisa diklik untuk menyembunyikan seri, seri RAM dan trafik keluar dibedakan pola garis putus-putus selain warna, dan CPU persen dengan RAM MB memakai sumbu ganda agar tidak saling menenggelamkan.
+- **Palet perintah**: tombol Cari atau lompat di topbar dan pintasan Ctrl+K (Cmd+K di macOS) membuka daftar halaman dan app yang bisa disaring, dijelajahi dengan tombol panah, dan dibuka dengan Enter. Di ponsel tombolnya menyusut menjadi ikon 44px.
 
 ## 6. Bentuk, garis, tata ruang, dan responsivitas
 
