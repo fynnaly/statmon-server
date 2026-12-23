@@ -261,3 +261,60 @@ main { min-width: 0; outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Hosting-console shell: sticky translucent topbar, wide search,
+   grouped rail with pill-active items, roomier page measure. */
+.topbar {
+  padding: 4px 20px;
+  background: color-mix(in srgb, var(--surf) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.wordmark { border-left: 0; padding-left: 0; font-size: 1.0625rem; }
+.wordmark::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-right: 9px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.cmdk-btn {
+  width: min(340px, 34vw);
+  justify-content: flex-start;
+  border-color: var(--line);
+  background: var(--surf-2);
+}
+.cmdk-btn kbd { margin-left: auto; }
+.rail { padding: 16px 12px 28px; background: var(--bg); }
+.rail-group { letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.navitem { min-height: 40px; border-radius: var(--r-ctrl); }
+.navitem[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--line); }
+.navitem[aria-current="page"]::before { display: none; }
+.page { max-width: 1280px; padding: 28px 32px 72px; }
+.pagehead { margin-bottom: 24px; }
+.pagehead h1 { font-size: 1.625rem; letter-spacing: -0.03em; }
+@media (max-width: 1080px) {
+  .page { padding: 22px 20px 72px; }
+}
+@media (max-width: 680px) {
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .page { padding: 18px 14px 28px; }
+  .pagehead h1 { font-size: 1.375rem; }
+  .cmdk-btn { width: 44px; justify-content: center; }
+  .bottomnav {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surf) 92%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  }
+  .bottomnav a, .bottomnav button { min-height: 52px; border-radius: 12px; }
+  .bottomnav [aria-current="page"] { background: var(--surf-2); }
+  .bottomnav [aria-current="page"]::before { display: none; }
+}

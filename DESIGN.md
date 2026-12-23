@@ -106,13 +106,13 @@ Setiap grafik wajib memiliki judul berupa pertanyaan/konteks operasional yang di
 
 ## 6. Bentuk, garis, tata ruang, dan responsivitas
 
-- **Sudut tegas ala konsol developer**: `8px` untuk panel utama dan dialog, `6px` untuk tombol, input, pemilih, dan kartu proses, `4px` untuk tag status/versi. Bentuk bulat penuh hanya untuk indikator titik status dan trek sakelar.
-- **Strip menyatu (Unified Readout Grid)**: metrik utama di Overview disajikan dalam satu bingkai bersekat garis 1px internal (seperti ringkasan analitik Cloudflare/Vercel), bukan deretan kartu terpisah.
+- **Sudut lembut ala konsol hosting**: `12px` untuk panel, kartu metrik, dan dialog, `8px` untuk tombol, input, pemilih, dan item navigasi, `6px` untuk tag. Bentuk bulat penuh untuk pill status, chip simpul, avatar, dan trek sakelar. Bahasa visualnya meminjam struktur konsol Altare, penekanan status Cloudflare, dan ketenangan border tipis Vercel, dengan aksen tembaga dan source tetap milik StatMon.
+- **Kartu metrik terpisah**: metrik utama di Overview disajikan sebagai kartu-kartu berjarak 12px dengan border tipis dan bayangan sangat lembut, seperti kartu CPU/Memory/Requests di konsol hosting. Angka besar, satuan kecil, keterangan ambang di bawahnya.
 - **Tampilan ganda daftar App**: operator bisa memilih mode **Tabel** (padat untuk memindai banyak port/proses sekaligus) atau **Kartu** (dengan sparkline per proses) langsung di Overview.
 - **Tiga tahap responsif nyata**:
-  1. Desktop (`> 1080px`): rail kiri tetap `228px`, topbar breadcrumb `52px`, grid multi-kolom penuh.
+  1. Desktop (`> 1080px`): rail kiri tetap `240px` di atas latar halaman, topbar lengket tembus cahaya `56px` dengan pencarian lebar di tengah, grid multi-kolom penuh selebar 1280px.
   2. Tablet / laptop ringkas (`681px` sampai `1080px`): rail off-canvas berlabel `Menu`, grid konten beradaptasi menjadi 2 kolom proporsional tanpa ruang melar atau berhimpitan.
-  3. Ponsel (`<= 680px`): satu kolom penuh tanpa geser samping, tabel berubah menjadi baris kartu berlabel, ditambah **bar navigasi bawah 4 tujuan utama** (`Overview`, `Logs`, `Alerts`, `Deploy`) dengan ruang aman bawah tercadang sehingga tidak pernah menutupi tombol atau baris terakhir.
+  3. Ponsel (`<= 680px`): satu kolom penuh tanpa geser samping, tabel berubah menjadi baris kartu berlabel, ditambah **bar navigasi bawah melayang** (`Overview`, `Logs`, `Alerts`, `Deploy`, `Menu`) berbentuk panel membulat di atas ruang aman bawah sehingga tidak pernah menutupi tombol atau baris terakhir.
 - Tap target minimal `44x44px` dengan jarak antar target minimal `6px`. Di layar `<= 680px`, tombol Menu dan Keluar menjadi ikon 44px saja dan wordmark tidak boleh melipat, agar breadcrumb, status simpul, dan sakelar tema tetap muat tanpa kontrol yang menyusut.
 
 ## 7. Motif identitas

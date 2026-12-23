@@ -534,3 +534,57 @@ tbody tr { transition: background 100ms var(--ease); }
 .cmdk-item.on { background: var(--surf-2); box-shadow: inset 2px 0 0 var(--accent); }
 .cmdk-hint { color: var(--dim); font-size: 0.75rem; white-space: nowrap; }
 .cmdk-empty { padding: 18px 12px; color: var(--muted); }
+
+/* Hosting-console components: separate metric cards, soft panels,
+   pill status, segmented range controls, deployment-list rows. */
+.btn { min-height: 40px; padding: 0 16px; }
+.btn.primary { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.nodechip, .chip { border-radius: 999px; }
+.avatar { border-radius: 50%; }
+.readout {
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.readout .cell {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surf);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.readout .cell:first-child { border-left: 1px solid var(--line); }
+.cell .v { font-size: 1.75rem; letter-spacing: -0.03em; }
+.panel, .fcard, .card, .statcard {
+  border-radius: var(--r-panel);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.panel, .fcard { padding: 20px; }
+.panel h2, .fcard h2 { font-size: 1rem; letter-spacing: -0.01em; }
+.card { padding: 18px; }
+.statcard { padding: 16px 18px; }
+.seg {
+  gap: 2px;
+  padding: 3px;
+  border-color: var(--line);
+  border-radius: 10px;
+  background: var(--surf-2);
+}
+.seg button { border-radius: 7px; }
+.seg button + button { border-left: 0; }
+.seg button[aria-pressed="true"], .chip[aria-pressed="true"] {
+  background: var(--surf);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+table th {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+.cmdk-panel { border-radius: 16px; }
+.toast { border-radius: 10px; }
+@media (max-width: 680px) {
+  .readout .cell { border-left: 1px solid var(--line); }
+  .panel, .fcard { padding: 16px; }
+}
