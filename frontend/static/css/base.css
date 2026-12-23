@@ -151,7 +151,7 @@ code, pre, .mono { font-family: var(--mono); }
   padding: 0 10px;
   border-radius: var(--r-ctrl);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   transition: background 120ms var(--ease), color 120ms var(--ease);
 }
 .navitem .ms { color: var(--dim); }
@@ -208,6 +208,8 @@ main { min-width: 0; outline: none; }
 @media (max-width: 680px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .page { padding: 16px 14px 24px; }
+  .pagehead .actions { width: 100%; }
+  .pagehead .actions .btn { flex: 1 1 140px; }
   .pagehead h1 { font-size: 1.25rem; }
   .topbar { gap: 8px; padding: 4px 10px; }
   .menu-btn, .who > .btn.quiet { flex: none; width: 44px; padding: 0; font-size: 0; gap: 0; }
@@ -236,7 +238,7 @@ main { min-width: 0; outline: none; }
     border: 0;
     background: transparent;
     color: var(--muted);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
   .bottomnav [aria-current="page"] { color: var(--text); }
   .bottomnav [aria-current="page"] .ms { color: var(--accent); }

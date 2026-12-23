@@ -28,52 +28,52 @@ Presisi teknis seperti konsol infrastruktur developer. Bersih di mata, tenang, p
 
 ## 4. Palet (Dual-Theme: Gelap dan Terang)
 
-Arah palet: **Infra Ops Carbon & Paper** dengan satu aksen **Infra Copper**. Terminal konsol tetap memakai permukaan gelap (`--term`) di kedua mode agar warna ANSI keluaran proses selalu terbaca konsisten.
+Arah palet: **Infra Ops Carbon & Paper** dengan satu aksen **Infra Copper**. Terminal konsol tetap memakai permukaan gelap (`--term`) di kedua mode agar warna ANSI keluaran proses selalu terbaca konsisten. Permukaan gelap tidak hitam pekat dan permukaan terang tidak putih murni, dan teks utama dijaga di kisaran 14 sampai 16:1, agar pemantauan malam lama tidak silau sementara seluruh teks tetap lulus AA.
 
 ### 4.1 Token Warna
 
 | Token | Gelap (Default) | Terang | Peran |
 |---|---|---|---|
-| `bg` | `#0b0d10` | `#f4f6f9` | kanvas dasar aplikasi |
-| `surf` | `#12151a` | `#ffffff` | panel utama, baris tabel, matriks |
-| `surf-2` | `#181c23` | `#eef1f6` | kontrol, kepala tabel, latar aktif |
-| `surf-3` | `#1f242d` | `#e3e8f0` | umpan balik hover/tekan kedua |
-| `term` | `#080a0d` | `#0e1116` | kanvas konsol PTY dan blok manifest |
-| `line` | `#272e38` | `#d5dce6` | garis pembagi struktural 1px |
-| `line-2` | `#657080` | `#626d7e` | tepi kontrol interaktif (>= 3:1) |
-| `text` | `#edeff2` | `#11161f` | teks utama dan angka metrik |
-| `muted` | `#b2bac6` | `#3d4756` | teks sekunder dan label kolom |
-| `dim` | `#949fad` | `#505c6e` | metadata, cap waktu, bantuan isian |
-| `accent` | `#f6821f` | `#b54500` | aksi utama, penanda aktif 2px, fokus |
-| `accent-ink` | `#120800` | `#ffffff` | teks di atas tombol utama beraksen |
-| `accent-bg` | `#28180b` | `#fff1e6` | latar lembut informasi/item terpilih |
-| `ok` | `#3fb97c` | `#137347` | proses jalan, healthcheck sehat |
-| `ok-bg` | `#10261b` | `#e6f5ed` | latar status sehat |
-| `warn` | `#eab308` | `#915500` | peringatan ambang disk/koneksi |
-| `warn-bg` | `#272009` | `#fef5e6` | latar peringatan |
-| `crit` | `#f26d6d` | `#bc2424` | proses gagal/berhenti, aksi merusak |
-| `crit-bg` | `#2b1416` | `#fdecec` | latar insiden dan kesalahan |
-| `chart-cpu` | `#f6821f` | `#c84e00` | seri CPU pada grafik |
-| `chart-ram` | `#60a5fa` | `#1d63dc` | seri RAM pada grafik |
-| `chart-rx` | `#34d399` | `#0f8254` | seri trafik jaringan masuk |
-| `chart-tx` | `#c084fc` | `#7e3af2` | seri trafik jaringan keluar |
+| `bg` | `#111318` | `#f1f3f6` | kanvas dasar aplikasi |
+| `surf` | `#171a20` | `#fbfcfd` | panel utama, baris tabel, matriks |
+| `surf-2` | `#1d2129` | `#edf0f4` | kontrol, kepala tabel, latar aktif |
+| `surf-3` | `#262b35` | `#e2e7ee` | umpan balik hover/tekan kedua |
+| `term` | `#101216` | `#14171d` | kanvas konsol PTY dan blok manifest |
+| `line` | `#2b313c` | `#d3dae3` | garis pembagi struktural 1px |
+| `line-2` | `#6b7686` | `#5f6b7c` | tepi kontrol interaktif (>= 3:1) |
+| `text` | `#e6e9ee` | `#1a2029` | teks utama dan angka metrik |
+| `muted` | `#b4bcc8` | `#414b5a` | teks sekunder dan label kolom |
+| `dim` | `#9aa5b4` | `#556273` | metadata, cap waktu, bantuan isian |
+| `accent` | `#e07f3a` | `#ad4a08` | aksi utama, penanda aktif 2px, fokus |
+| `accent-ink` | `#180c02` | `#ffffff` | teks di atas tombol utama beraksen |
+| `accent-bg` | `#2a1c10` | `#fbeadd` | latar lembut informasi/item terpilih |
+| `ok` | `#45b183` | `#176f4a` | proses jalan, healthcheck sehat |
+| `ok-bg` | `#12271d` | `#e2f1e8` | latar status sehat |
+| `warn` | `#dfb83e` | `#8a5800` | peringatan ambang disk/koneksi |
+| `warn-bg` | `#29220e` | `#faf0da` | latar peringatan |
+| `crit` | `#e8736f` | `#b02a2a` | proses gagal/berhenti, aksi merusak |
+| `crit-bg` | `#2d1719` | `#fae7e7` | latar insiden dan kesalahan |
+| `chart-cpu` | `#e07f3a` | `#b9540a` | seri CPU pada grafik |
+| `chart-ram` | `#6fa3dc` | `#2c66c4` | seri RAM pada grafik |
+| `chart-rx` | `#45b183` | `#147a50` | seri trafik jaringan masuk |
+| `chart-tx` | `#b18fd6` | `#7447c4` | seri trafik jaringan keluar |
 
 ### 4.2 Kontras Terukur (WCAG 2.x, teks normal >= 4.5:1, batas kontrol >= 3.0:1)
 
 | Pasangan | Rasio Gelap | Rasio Terang | Status |
 |---|---|---|---|
-| `text / bg` | 16.89 | 16.74 | Lulus AAA |
-| `text / surf` | 15.88 | 18.13 | Lulus AAA |
-| `muted / surf` | 9.35 | 9.40 | Lulus AAA |
-| `dim / surf-2` | 6.36 | 5.99 | Lulus AA |
-| `dim / surf-3` | 5.80 | 5.51 | Lulus AA |
-| `accent / surf` | 7.08 | 5.50 | Lulus AA |
-| `accent-ink / accent` | 7.67 | 5.50 | Lulus AA |
-| `ok / surf` | 7.35 | 5.88 | Lulus AA |
-| `warn / surf` | 9.54 | 5.99 | Lulus AA |
-| `crit / surf` | 6.26 | 6.15 | Lulus AA |
-| `line-2 / surf` | 3.64 | 5.24 | Lulus non-teks |
-| `line-2 / surf-2` | 3.40 | 4.63 | Lulus non-teks |
+| `text / bg` | 15.27 | 14.73 | Lulus AAA |
+| `text / surf` | 14.32 | 15.94 | Lulus AAA |
+| `muted / surf` | 9.10 | 8.59 | Lulus AAA |
+| `dim / surf-2` | 6.46 | 5.43 | Lulus AA |
+| `dim / surf-3` | 5.69 | 5.00 | Lulus AA |
+| `accent / surf` | 6.03 | 5.44 | Lulus AA |
+| `accent-ink / accent` | 6.65 | 5.59 | Lulus AA |
+| `ok / surf` | 6.53 | 6.00 | Lulus AA |
+| `warn / surf` | 9.18 | 5.88 | Lulus AA |
+| `crit / surf` | 5.90 | 6.37 | Lulus AA |
+| `line-2 / surf` | 3.78 | 5.27 | Lulus non-teks |
+| `line-2 / surf-2` | 3.50 | 4.73 | Lulus non-teks |
 
 Seluruh pasangan teks termasuk `dim` di atas `surf-3` melampaui ambang 4.5:1 di kedua tema. Warna hijau, kuning, dan merah dikhususkan untuk status nyata, bukan dekorasi.
 
@@ -82,6 +82,7 @@ Seluruh pasangan teks termasuk `dim` di atas `surf-3` melampaui ambang 4.5:1 di 
 - **Lexend** (400, 500, 600), dibundel lokal di `fonts/lexend-latin.woff2`. Ukuran dasar `14px` (`0.875rem`, skalabel lewat `rem` hingga zoom 200% tanpa terpotong) dengan `line-height: 1.5` agar kepadatan tabel dan kartu setara konsol developer modern tanpa terasa sesak.
 - Monospace sistem (`ui-monospace`, `Cascadia Mono`, `Consolas`) dipakai terarah untuk keluaran konsol PTY, baris log mentah, hash commit, endpoint/port teknis (`:3001`, `/root/apps/...`), dan JSON manifest. Judul, navigasi, dan teks penjelasan tetap memakai Lexend.
 - Semua angka metrik memakai `font-variant-numeric: tabular-nums`.
+- Teks metadata terkecil `12px` (`0.75rem`), termasuk label navigasi bawah dan lencana hitungan. Isian formulir di ponsel memakai `1rem` agar browser tidak memperbesar layar sendiri saat fokus.
 - Tidak ada teks huruf kapital dengan spasi huruf renggang berlebihan.
 
 ### 5.1 Ikon
