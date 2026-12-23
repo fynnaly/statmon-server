@@ -17,56 +17,56 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0d10;
-  --surf: #12151a;
-  --surf-2: #181c23;
-  --surf-3: #1f242d;
-  --term: #080a0d;
-  --line: #272e38;
-  --line-2: #657080;
-  --text: #edeff2;
-  --muted: #b2bac6;
-  --dim: #949fad;
-  --accent: #f6821f;
-  --accent-ink: #120800;
-  --accent-bg: #28180b;
-  --ok: #3fb97c;
-  --ok-bg: #10261b;
-  --warn: #eab308;
-  --warn-bg: #272009;
-  --crit: #f26d6d;
-  --crit-bg: #2b1416;
-  --c-cpu: #f6821f;
-  --c-ram: #60a5fa;
-  --c-rx: #34d399;
-  --c-tx: #c084fc;
+  --bg: #111318;
+  --surf: #171a20;
+  --surf-2: #1d2129;
+  --surf-3: #262b35;
+  --term: #101216;
+  --line: #2b313c;
+  --line-2: #6b7686;
+  --text: #e6e9ee;
+  --muted: #b4bcc8;
+  --dim: #9aa5b4;
+  --accent: #e07f3a;
+  --accent-ink: #180c02;
+  --accent-bg: #2a1c10;
+  --ok: #45b183;
+  --ok-bg: #12271d;
+  --warn: #dfb83e;
+  --warn-bg: #29220e;
+  --crit: #e8736f;
+  --crit-bg: #2d1719;
+  --c-cpu: #e07f3a;
+  --c-ram: #6fa3dc;
+  --c-rx: #45b183;
+  --c-tx: #b18fd6;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f6f9;
-  --surf: #ffffff;
-  --surf-2: #eef1f6;
-  --surf-3: #e3e8f0;
-  --term: #0e1116;
-  --line: #d5dce6;
-  --line-2: #626d7e;
-  --text: #11161f;
-  --muted: #3d4756;
-  --dim: #505c6e;
-  --accent: #b54500;
+  --bg: #f1f3f6;
+  --surf: #fbfcfd;
+  --surf-2: #edf0f4;
+  --surf-3: #e2e7ee;
+  --term: #14171d;
+  --line: #d3dae3;
+  --line-2: #5f6b7c;
+  --text: #1a2029;
+  --muted: #414b5a;
+  --dim: #556273;
+  --accent: #ad4a08;
   --accent-ink: #ffffff;
-  --accent-bg: #fff1e6;
-  --ok: #137347;
-  --ok-bg: #e6f5ed;
-  --warn: #915500;
-  --warn-bg: #fef5e6;
-  --crit: #bc2424;
-  --crit-bg: #fdecec;
-  --c-cpu: #c84e00;
-  --c-ram: #1d63dc;
-  --c-rx: #0f8254;
-  --c-tx: #7e3af2;
+  --accent-bg: #fbeadd;
+  --ok: #176f4a;
+  --ok-bg: #e2f1e8;
+  --warn: #8a5800;
+  --warn-bg: #faf0da;
+  --crit: #b02a2a;
+  --crit-bg: #fae7e7;
+  --c-cpu: #b9540a;
+  --c-ram: #2c66c4;
+  --c-rx: #147a50;
+  --c-tx: #7447c4;
 }
 
 :root {
@@ -77,5 +77,5 @@
   --r-tag: 4px;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --topbar: 52px;
-  --rail: 228px;
+  --rail: 232px;
 }

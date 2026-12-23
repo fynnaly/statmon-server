@@ -1,79 +1,59 @@
 /**
- * Users management (#/users) and Create User (#/new) pages.
+ * Users & 4-Role RBAC Management (#/users & #/new) wired to Statmon Rust v0.2.0.
  */
 
 import { api } from "../api.js";
 import { renderErrorState, renderForbiddenState, renderLoadingState } from "../components/state-view.js";
 import { confirmDialog, escapeHtml, hasPermission, showToast, state } from "../store.js";
 
-let roleFilter = "";
-let queryFilter = "";
+function fmtTs(ts) {
+  if (!ts) return "-";
+  return new Date(ts * 1000).toLocaleString("id-ID");
+}
 
 export async function renderUsersPage(container) {
   if (!hasPermission("users:manage")) {
-    container.innerHTML = `<div class="page">${renderForbiddenState("Hanya admin yang dapat mengelola akun pengguna.")}</div>`;
+    container.innerHTML = `<div class="page">${renderForbiddenState("Hanya superadmin yang dapat mengelola pengguna.")}</div>`;
     return;
   }
 
   container.innerHTML = `<div class="page">${renderLoadingState("Memuat daftar pengguna...")}</div>`;
 
   try {
-    const params = new URLSearchParams();
-    if (roleFilter) params.set("role", roleFilter);
-    if (queryFilter) params.set("q", queryFilter);
-    const [users, sessions] = await Promise.all([
-      api.get(`/api/users?${params.toString()}`),
-      api.get("/api/users/me/sessions"),
-    ]);
+    const res = await api.get("/api/users");
+    const users = res.users || [];
 
     container.innerHTML = `
       <div class="page">
         <div class="pagehead">
           <div>
-            <h1>Pengguna</h1>
-            <p>${users.length} akun terdaftar. Role ditegakkan di server.</p>
+            <h1>Pengguna & RBAC (${users.length})</h1>
+            <p>Role non-root (viewer, developer, operator) ditegakkan di backend Rust beserta path jail direktori.</p>
           </div>
           <div class="actions"><a class="btn primary" href="#/new"><span class="ms" aria-hidden="true">person_add</span>Tambah pengguna</a></div>
         </div>
 
-        <div class="toolbar">
-          ${[
-            ["", "Semua"],
-            ["admin", "Admin"],
-            ["operator", "Operator"],
-            ["viewer", "Viewer"],
-          ]
-            .map(([r, lbl]) => `<button class="chip" type="button" data-role="${r}" aria-pressed="${roleFilter === r}">${lbl}</button>`)
-            .join("")}
-          <label class="search" for="userSearchInput">
-            <span class="ms" aria-hidden="true">search</span>
-            <input id="userSearchInput" value="${escapeHtml(queryFilter)}" placeholder="Cari username, nama, email" autocomplete="off">
-          </label>
-        </div>
-
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th class="ta-r">Aksi</th></tr></thead>
+            <thead><tr><th>Username</th><th>Role</th><th>Allowed Dir (Jail)</th><th>Status</th><th>Dibuat</th><th class="ta-r">Aksi</th></tr></thead>
             <tbody>
               ${users
                 .map(
                   (u) => `
                   <tr>
-                    <td data-label="Pengguna">
-                      <div class="nm">${escapeHtml(u.name)} <span class="em mono">(@${escapeHtml(u.username)})</span></div>
-                      <div class="em">${escapeHtml(u.email || "-")}</div>
-                    </td>
-                    <td data-label="Role"><span class="role-tag ${u.role === "admin" ? "admin" : ""}">${escapeHtml(u.role)}</span></td>
+                    <td data-label="Username" class="mono">${escapeHtml(u.username)}</td>
+                    <td data-label="Role"><span class="role-tag ${u.role === "superadmin" ? "admin" : ""}">${escapeHtml(u.role)}</span></td>
+                    <td data-label="Jail" class="mono">${escapeHtml(u.allowed_dir || "-")}</td>
                     <td data-label="Status"><span class="role-tag ${u.is_active ? "ok" : "stop"}">${u.is_active ? "Aktif" : "Nonaktif"}</span></td>
+                    <td data-label="Dibuat" class="mono">${escapeHtml(fmtTs(u.created_at))}</td>
                     <td class="ta-r">
                       <div class="cellact">
-                        <button class="btn" type="button" data-reset="${u.id}" data-uname="${escapeHtml(u.username)}">Reset password</button>
                         ${
                           u.id !== state.user?.id
                             ? u.is_active
-                              ? `<button class="btn danger" type="button" data-deact="${u.id}" data-uname="${escapeHtml(u.username)}">Nonaktifkan</button>`
-                              : `<button class="btn" type="button" data-act="${u.id}">Aktifkan</button>`
-                            : ""
+                              ? `<button class="btn danger" type="button" data-toggle="${u.id}" data-act="deactivate" data-uname="${escapeHtml(u.username)}">Nonaktifkan</button>`
+                              : `<button class="btn primary" type="button" data-toggle="${u.id}" data-act="activate" data-uname="${escapeHtml(u.username)}">Aktifkan</button>`
+                            : `<span class="sub-line">Akun aktif</span>`
                         }
                       </div>
                     </td>
@@ -84,90 +64,27 @@ export async function renderUsersPage(container) {
             </tbody>
           </table>
         </div>
-
-        <section class="panel" style="margin-top:24px" aria-labelledby="sessTitle">
-          <h2 id="sessTitle">Sesi aktif Anda (${sessions.length})</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>ID Sesi</th><th>IP</th><th>Dibuat</th><th class="ta-r">Aksi</th></tr></thead>
-              <tbody>
-                ${sessions
-                  .map(
-                    (s) => `
-                    <tr>
-                      <td data-label="ID Sesi" class="mono">${escapeHtml(s.id.slice(0, 8))} ${s.is_current ? "(saat ini)" : ""}</td>
-                      <td data-label="IP">${escapeHtml(s.ip || "-")}</td>
-                      <td data-label="Dibuat">${escapeHtml(s.created_at)}</td>
-                      <td class="ta-r">
-                        <button class="btn danger" type="button" data-revoke-sid="${escapeHtml(s.id)}">Cabut</button>
-                      </td>
-                    </tr>
-                  `
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-        </section>
       </div>
     `;
 
-    container.querySelectorAll("[data-role]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        roleFilter = btn.getAttribute("data-role");
-        renderUsersPage(container);
-      });
-    });
-
-    let qTimer = null;
-    document.getElementById("userSearchInput")?.addEventListener("input", (ev) => {
-      clearTimeout(qTimer);
-      qTimer = setTimeout(() => {
-        queryFilter = ev.target.value.trim();
-        renderUsersPage(container);
-      }, 300);
-    });
-
-    container.querySelectorAll("[data-reset]").forEach((btn) => {
+    container.querySelectorAll("[data-toggle]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const res = await api.post(`/api/users/${btn.getAttribute("data-reset")}/reset-password`);
-        await confirmDialog({
-          title: `Password sementara untuk ${btn.getAttribute("data-uname")}`,
-          body: `Salin password ini sekarang (hanya tampil sekali): ${res.temporary_password}`,
-          confirmLabel: "Sudah disalin",
-          danger: false,
-        });
-      });
-    });
-
-    container.querySelectorAll("[data-deact]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-toggle");
+        const act = btn.getAttribute("data-act");
         const uname = btn.getAttribute("data-uname");
         const ok = await confirmDialog({
-          title: `Nonaktifkan ${uname}?`,
-          body: `Akun ${uname} akan dinonaktifkan dan seluruh sesi aktifnya dicabut.`,
-          confirmLabel: "Nonaktifkan",
+          title: `${act === "deactivate" ? "Nonaktifkan" : "Aktifkan"} ${uname}?`,
+          body: act === "deactivate" ? "Semua sesi aktif akun ini akan langsung dicabut." : "Akun akan dapat masuk kembali.",
+          confirmLabel: "Lanjutkan",
         });
         if (!ok) return;
-        await api.post(`/api/users/${btn.getAttribute("data-deact")}/deactivate`);
-        showToast(`Akun ${uname} dinonaktifkan`);
-        renderUsersPage(container);
-      });
-    });
-
-    container.querySelectorAll("[data-act]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        await api.post(`/api/users/${btn.getAttribute("data-act")}/activate`);
-        showToast("Akun diaktifkan kembali");
-        renderUsersPage(container);
-      });
-    });
-
-    container.querySelectorAll("[data-revoke-sid]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        await api.del(`/api/users/me/sessions/${encodeURIComponent(btn.getAttribute("data-revoke-sid"))}`);
-        showToast("Sesi dicabut");
-        renderUsersPage(container);
+        try {
+          await api.post(`/api/users/${id}/${act}`);
+          showToast(`Status ${uname} diperbarui`);
+          renderUsersPage(container);
+        } catch (err) {
+          showToast(err.message || "Gagal memperbarui status user");
+        }
       });
     });
   } catch (err) {
@@ -178,76 +95,69 @@ export async function renderUsersPage(container) {
 
 export function renderNewUserPage(container) {
   if (!hasPermission("users:manage")) {
-    container.innerHTML = `<div class="page">${renderForbiddenState("Hanya admin yang dapat menambah pengguna.")}</div>`;
+    container.innerHTML = `<div class="page">${renderForbiddenState("Hanya superadmin yang dapat membuat akun baru.")}</div>`;
     return;
   }
 
   container.innerHTML = `
     <div class="page">
       <div class="pagehead">
-        <div><h1>Buat pengguna</h1><p>Akun baru langsung aktif. Tidak ada pendaftaran mandiri publik.</p></div>
-        <div class="actions"><a class="btn" href="#/users">Batal</a></div>
+        <div>
+          <h1>Buat Pengguna Baru</h1>
+          <p>Tentukan role RBAC dan direktori jail opsional untuk role developer.</p>
+        </div>
+        <div class="actions"><a class="btn" href="#/users">Kembali</a></div>
       </div>
 
-      <div class="banner" id="nuErr" role="alert" hidden><span class="ms" aria-hidden="true">error</span><span id="nuErrMsg"></span></div>
-
-      <form class="fcard" id="newUserForm" style="max-width:640px" novalidate>
-        <div class="frow">
-          <div class="field">
-            <label for="nuName">Nama lengkap <span class="req" aria-hidden="true">*</span></label>
-            <input id="nuName" required aria-required="true">
-          </div>
-          <div class="field">
-            <label for="nuUser">Username <span class="req" aria-hidden="true">*</span></label>
-            <input id="nuUser" spellcheck="false" required aria-required="true">
-          </div>
-        </div>
-        <div class="frow">
-          <div class="field">
-            <label for="nuEmail">Email</label>
-            <input id="nuEmail" type="email">
-          </div>
-          <div class="field">
-            <label for="nuRole">Role</label>
-            <select id="nuRole">
-              <option value="operator" selected>Operator</option>
-              <option value="viewer">Viewer</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
+      <form class="panel" id="createUserForm" style="max-width:520px">
+        <div class="banner" id="newUserErr" role="alert" hidden>
+          <span class="ms" aria-hidden="true">error</span>
+          <span id="newUserErrMsg"></span>
         </div>
         <div class="field">
-          <label for="nuPass">Password awal <span class="req" aria-hidden="true">*</span></label>
-          <input id="nuPass" type="text" class="mono" placeholder="minimal 8 karakter" required aria-required="true">
+          <label for="nuUser">Username</label>
+          <input id="nuUser" required placeholder="mis. dev_andi" autocomplete="off">
         </div>
-        <button class="btn primary" type="submit" id="nuSubmit"><span class="ms" aria-hidden="true">save</span>Simpan pengguna</button>
+        <div class="field">
+          <label for="nuPass">Password (minimal 8 karakter)</label>
+          <input id="nuPass" type="password" required placeholder="minimal 8 karakter" autocomplete="new-password">
+        </div>
+        <div class="field">
+          <label for="nuRole">Role RBAC</label>
+          <select id="nuRole" class="btn" style="width:100%">
+            <option value="viewer">viewer (Read-Only Z1/Z2 + metrik non-PII)</option>
+            <option value="developer">developer (Read/Write Z1 atau folder jail)</option>
+            <option value="operator">operator (PM2 + Kill/Force-Stop Android Tier 3)</option>
+            <option value="superadmin">superadmin (Kontrol penuh, tetap patuh Tier 0-1)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="nuDir">Allowed Dir / Path Jail (opsional, khusus developer)</label>
+          <input id="nuDir" placeholder="mis. /srv/agy-workspaces/default" autocomplete="off">
+        </div>
+        <button class="btn primary" type="submit" id="nuSubmitBtn">Buat Akun</button>
       </form>
     </div>
   `;
 
-  document.getElementById("newUserForm")?.addEventListener("submit", async (ev) => {
+  document.getElementById("createUserForm")?.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const errBox = document.getElementById("nuErr");
-    const errMsg = document.getElementById("nuErrMsg");
+    const errBox = document.getElementById("newUserErr");
+    const errMsg = document.getElementById("newUserErrMsg");
     errBox.hidden = true;
-    const btn = document.getElementById("nuSubmit");
-    btn.disabled = true;
+    const payload = {
+      username: document.getElementById("nuUser").value.trim(),
+      password: document.getElementById("nuPass").value,
+      role: document.getElementById("nuRole").value,
+      allowed_dir: document.getElementById("nuDir").value.trim() || null,
+    };
     try {
-      await api.post("/api/users", {
-        name: document.getElementById("nuName").value.trim(),
-        username: document.getElementById("nuUser").value.trim(),
-        email: document.getElementById("nuEmail").value.trim() || null,
-        role: document.getElementById("nuRole").value,
-        password: document.getElementById("nuPass").value,
-        must_change_password: true,
-      });
-      showToast("Pengguna baru dibuat");
+      await api.post("/api/users", payload);
+      showToast(`Pengguna '${payload.username}' berhasil dibuat`);
       location.hash = "#/users";
     } catch (err) {
-      errMsg.textContent = err.message;
+      errMsg.textContent = err.message || "Gagal membuat pengguna.";
       errBox.hidden = false;
-    } finally {
-      btn.disabled = false;
     }
   });
 }
