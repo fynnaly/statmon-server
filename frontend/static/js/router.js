@@ -11,7 +11,10 @@ import { renderAuditPage } from "./pages/audit.js";
 import { renderDeployPage } from "./pages/deploy.js";
 import { renderLoginPage } from "./pages/login.js";
 import { renderLogsPage } from "./pages/logs.js";
+import { renderNetworkPage } from "./pages/network.js";
+import { renderNodePage } from "./pages/node.js";
 import { renderOverviewPage } from "./pages/overview.js";
+import { renderProcessesPage } from "./pages/processes.js";
 import { renderSetupPage } from "./pages/setup.js";
 import { renderStatsPage } from "./pages/stats.js";
 import { renderNewUserPage, renderUsersPage } from "./pages/users.js";
@@ -26,8 +29,11 @@ const ROUTE_TITLES = {
   logs: "Logs",
   alerts: "Alerts",
   deploy: "Deploy",
-  stats: "Statistik",
+  stats: "Statistik host",
   "app-stats": "Statistik app",
+  processes: "Proses",
+  network: "Network",
+  node: "Node",
   audit: "Audit Trail",
 };
 
@@ -87,19 +93,30 @@ function renderShellChrome(root, route) {
           </button>
         </div>
 
-        <div class="rail-group">Panel</div>
+        <div class="rail-group">Ringkasan</div>
         <a class="navitem" href="#/overview" data-nav="overview"><span class="ms" aria-hidden="true">dashboard</span><span>Overview</span></a>
-        ${canManageApps ? `<a class="navitem" href="#/new-app" data-nav="new-app"><span class="ms" aria-hidden="true">add_box</span><span>Buat app</span></a>` : ""}
-        ${canManageUsers ? `<a class="navitem" href="#/users" data-nav="users"><span class="ms" aria-hidden="true">group</span><span>Pengguna</span></a>` : ""}
-        ${canManageUsers ? `<a class="navitem" href="#/new" data-nav="new"><span class="ms" aria-hidden="true">person_add</span><span>Buat pengguna</span></a>` : ""}
-        ${canReadAudit ? `<a class="navitem" href="#/audit" data-nav="audit"><span class="ms" aria-hidden="true">history</span><span>Audit Trail</span></a>` : ""}
 
-        <div class="rail-group">Operasi</div>
+        <div class="rail-group">Aplikasi</div>
+        <a class="navitem" href="#/processes" data-nav="processes"><span class="ms" aria-hidden="true">account_tree</span><span>Proses</span></a>
+        ${canManageApps ? `<a class="navitem" href="#/new-app" data-nav="new-app"><span class="ms" aria-hidden="true">add_box</span><span>Buat app</span></a>` : ""}
+        <a class="navitem" href="#/deploy" data-nav="deploy"><span class="ms" aria-hidden="true">cloud_upload</span><span>Deploy</span></a>
+        <a class="navitem" href="#/app-stats" data-nav="app-stats"><span class="ms" aria-hidden="true">query_stats</span><span>Statistik app</span></a>
+
+        <div class="rail-group">Monitoring</div>
+        <a class="navitem" href="#/stats" data-nav="stats"><span class="ms" aria-hidden="true">monitoring</span><span>Statistik host</span></a>
+        <a class="navitem" href="#/network" data-nav="network"><span class="ms" aria-hidden="true">lan</span><span>Network</span></a>
+        <a class="navitem" href="#/node" data-nav="node"><span class="ms" aria-hidden="true">dns</span><span>Node</span></a>
         <a class="navitem" href="#/logs" data-nav="logs"><span class="ms" aria-hidden="true">receipt_long</span><span>Logs</span></a>
         <a class="navitem" href="#/alerts" data-nav="alerts"><span class="ms" aria-hidden="true">notifications</span><span>Alerts</span><span class="navcount crit" id="railAlertCount">${state.unreadAlerts || 0}</span></a>
-        <a class="navitem" href="#/deploy" data-nav="deploy"><span class="ms" aria-hidden="true">cloud_upload</span><span>Deploy</span></a>
-        <a class="navitem" href="#/stats" data-nav="stats"><span class="ms" aria-hidden="true">monitoring</span><span>Statistik</span></a>
-        <a class="navitem" href="#/app-stats" data-nav="app-stats"><span class="ms" aria-hidden="true">query_stats</span><span>Statistik app</span></a>
+
+        ${
+          canManageUsers || canReadAudit
+            ? `<div class="rail-group">Administrasi</div>
+        ${canManageUsers ? `<a class="navitem" href="#/users" data-nav="users"><span class="ms" aria-hidden="true">group</span><span>Pengguna</span></a>` : ""}
+        ${canManageUsers ? `<a class="navitem" href="#/new" data-nav="new"><span class="ms" aria-hidden="true">person_add</span><span>Buat pengguna</span></a>` : ""}
+        ${canReadAudit ? `<a class="navitem" href="#/audit" data-nav="audit"><span class="ms" aria-hidden="true">history</span><span>Audit Trail</span></a>` : ""}`
+            : ""
+        }
 
         ${
           canConsole && state.apps.length
@@ -175,7 +192,7 @@ function renderShellChrome(root, route) {
   });
 
   const cmdkItems = [
-    { label: "Overview", hint: "Panel", hash: "#/overview" },
+    { label: "Overview", hint: "Ringkasan", hash: "#/overview" },
     ...(canManageApps ? [{ label: "Buat app", hint: "Panel", hash: "#/new-app" }] : []),
     ...(canManageUsers
       ? [
@@ -184,11 +201,14 @@ function renderShellChrome(root, route) {
         ]
       : []),
     ...(canReadAudit ? [{ label: "Audit Trail", hint: "Panel", hash: "#/audit" }] : []),
-    { label: "Logs", hint: "Operasi", hash: "#/logs" },
-    { label: "Alerts", hint: "Operasi", hash: "#/alerts" },
-    { label: "Deploy", hint: "Operasi", hash: "#/deploy" },
-    { label: "Statistik", hint: "Operasi", hash: "#/stats" },
-    { label: "Statistik app", hint: "Operasi", hash: "#/app-stats" },
+    { label: "Proses", hint: "Aplikasi", hash: "#/processes" },
+    { label: "Network", hint: "Monitoring", hash: "#/network" },
+    { label: "Node", hint: "Monitoring", hash: "#/node" },
+    { label: "Logs", hint: "Monitoring", hash: "#/logs" },
+    { label: "Alerts", hint: "Monitoring", hash: "#/alerts" },
+    { label: "Deploy", hint: "Aplikasi", hash: "#/deploy" },
+    { label: "Statistik host", hint: "Monitoring", hash: "#/stats" },
+    { label: "Statistik app", hint: "Aplikasi", hash: "#/app-stats" },
     ...state.apps.map((a) => ({
       label: a.slug,
       hint: `App :${a.port || "-"}`,
@@ -270,22 +290,59 @@ function renderShellChrome(root, route) {
   });
 }
 
+let shellSignature = null;
+
+function currentShellSignature() {
+  return JSON.stringify({
+    user: state.user?.username || "",
+    role: state.role || "",
+    permissions: [...state.permissions].sort(),
+    apps: state.apps.map((a) => a.slug),
+  });
+}
+
+function updateShellChrome(root, route) {
+  const crumb = root.querySelector("#crumbNow");
+  if (crumb) crumb.textContent = ROUTE_TITLES[route] || route;
+  root.querySelectorAll("[data-nav]").forEach((el) => {
+    if (el.getAttribute("data-nav") === route) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
+  });
+  const alertCount = root.querySelector("#railAlertCount");
+  if (alertCount) alertCount.textContent = String(state.unreadAlerts || 0);
+  const wsChip = root.querySelector("[data-ws-status]");
+  if (wsChip) {
+    wsChip.innerHTML = `<span class="dot ${state.wsConnected ? "" : "warn"}" aria-hidden="true"></span><span class="nodetext">${state.wsConnected ? "Real-time tersambung" : "Menyambung ulang"}</span>`;
+  }
+  root.querySelector("#rail")?.classList.remove("open");
+  root.querySelector("#railScrim")?.classList.remove("open");
+  root.querySelector("#menuBtn")?.setAttribute("aria-expanded", "false");
+}
+
 export async function navigate() {
   const root = document.getElementById("root");
   if (!root) return;
   const { route, query } = parseHash();
 
   if (state.setupRequired || route === "setup") {
+    shellSignature = null;
     renderSetupPage(root);
     return;
   }
 
   if (!state.user || route === "login") {
+    shellSignature = null;
     renderLoginPage(root);
     return;
   }
 
-  renderShellChrome(root, route);
+  const signature = currentShellSignature();
+  if (shellSignature === signature && document.getElementById("main")) {
+    updateShellChrome(root, route);
+  } else {
+    renderShellChrome(root, route);
+    shellSignature = signature;
+  }
   const main = document.getElementById("main");
 
   switch (route) {
@@ -315,6 +372,15 @@ export async function navigate() {
       break;
     case "app-stats":
       await renderAppStatsPage(main, query);
+      break;
+    case "processes":
+      await renderProcessesPage(main);
+      break;
+    case "network":
+      await renderNetworkPage(main);
+      break;
+    case "node":
+      await renderNodePage(main);
       break;
     case "audit":
       await renderAuditPage(main);

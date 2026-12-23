@@ -588,3 +588,14 @@ table th {
   .readout .cell { border-left: 1px solid var(--line); }
   .panel, .fcard { padding: 16px; }
 }
+
+/* Usage meters for the Node page. */
+.meter-row { margin-bottom: 16px; }
+.meter-row:last-child { margin-bottom: 0; }
+.meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; color: var(--muted); }
+.meter-head b { color: var(--text); font-variant-numeric: tabular-nums; }
+.meter { height: 8px; border-radius: 999px; background: var(--surf-3); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 400ms var(--ease); }
+.meter i.warn { background: var(--warn); }
+.meter i.crit { background: var(--crit); }
+.meter-row .f { margin-top: 5px; color: var(--dim); font-size: 0.75rem; }
